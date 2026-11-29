@@ -306,7 +306,8 @@ def test_sitemap_dates_only_the_page_whose_change_date_is_known(client, env, mon
     from web import content
 
     dated = {u.find("s:loc", ns).text.split("testserver")[1]: u.find("s:lastmod", ns) for u in urls}
-    assert dated["/performance"].text == "2026-11-06"
+    # Index lastmod is the newest graded filename (including no-finals); day URLs need decided lines.
+    assert dated["/performance"].text == "2026-11-08"
     assert dated["/performance/2026-11-04"].text == "2026-11-04"
     assert dated["/performance/2026-11-06"].text == "2026-11-06"
     assert "/performance/2026-11-08" not in dated and "/performance/2026-11-09" not in dated
