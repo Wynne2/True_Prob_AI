@@ -975,10 +975,23 @@ async def explorer(request: Request):
     if request.url.query:
         explorer_here = f"/app/explorer?{request.url.query}"
     team_groups = _team_groups(rows[:400]) if params.get("view") == "team" else None
+    prefs = db.get_preferences(user["id"])
     return render(request, "explorer.html", user=user, board=board, job=job, slate=slate, unlocked=unlocked, rows=rows[:400],
                   total=len(rows), mine=mine, q=params, filtered=filtered, explorer_here=explorer_here, watch=watch,
-                  team_groups=team_groups,
+                  team_groups=team_groups, prefs=prefs, prefs_query=_prefs_query(prefs),
                   props=sorted({r["prop"] for r in (board or {}).get("rows", [])}))
+
+
+def _prefs_query(prefs: dict) -> str:
+    """Explorer query string from saved preferences (first market only; teams go in the search box)."""
+    parts = []
+    if prefs.get("stats"):
+        parts.append(("prop", prefs["stats"][0]))
+    if prefs.get("teams"):
+        parts.append(("q", " ".join(prefs["teams"][:5])))
+    if not parts:
+        return ""
+    return urlencode(parts)
 
 
 def _team_groups(rows: list[dict]) -> list[tuple[str, list[dict]]]:

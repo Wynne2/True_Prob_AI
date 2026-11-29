@@ -32,6 +32,7 @@
   </section>
   {% endif %}
 
+  {% if prefs_query %}<p class="muted"><a href="/app/explorer?{{ prefs_query }}">Apply my research preferences</a> (markets and teams saved on <a href="/app/account#preferences">Account</a>). Gap threshold still needs the shortlist on Overview.</p>{% endif %}
   <form class="filters" method="get" role="search" aria-label="Filter today's lines">
     <label>Player or team<input type="search" name="q" value="{{ q.get('q', '') }}" enterkeyhint="search" autocapitalize="none" autocomplete="off" spellcheck="false"></label>
     <label>Market<select name="prop"><option value="">All</option>{% for p in props %}<option {% if q.get('prop') == p %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></label>

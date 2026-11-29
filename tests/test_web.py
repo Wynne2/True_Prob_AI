@@ -1390,6 +1390,7 @@ def test_research_preferences_feed_the_overview_shortlist(client, env):
     ]
     assert [r["player"] for r in webapp._shortlist_rows(rows, {"stats": ["points"], "teams": ["ATL"], "min_edge": 2})] == ["A"]
     assert webapp._shortlist_rows(rows, {"stats": [], "teams": [], "min_edge": None}) == []
+    assert webapp._prefs_query({"stats": ["points"], "teams": ["ATL", "BOS"]}) == "prop=points&q=ATL+BOS"
 
     user = register(client)
     page = client.get("/app/account").text
@@ -1421,6 +1422,9 @@ def test_research_preferences_feed_the_overview_shortlist(client, env):
     assert "Other" not in overview or "assists" not in overview  # filtered out by stats+gap
     export = client.get("/app/account/data.json").json()
     assert export["preferences"]["stats"] == ["points"] and export["preferences"]["teams"] == ["ATL", "BOS"]
+    explorer = client.get("/app/explorer").text
+    assert "Apply my research preferences" in explorer
+    assert 'href="/app/explorer?prop=points&amp;q=ATL+BOS"' in explorer or 'href="/app/explorer?prop=points&q=ATL+BOS"' in explorer
 
 
 def test_no_secrets_in_pages(client, env, monkeypatch):
