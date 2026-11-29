@@ -294,8 +294,10 @@ def test_sitemap_dates_only_the_page_whose_change_date_is_known(client, env, mon
     (tmp_path / "data" / "predictions").mkdir(parents=True)
     (tmp_path / "data" / "models").mkdir(parents=True)
     for d in ("2026-11-04", "2026-11-06"):
-        (tmp_path / "data" / "predictions" / f"{d}.graded.json").write_text("{}", encoding="utf-8")
+        _graded(tmp_path / "data" / "predictions" / f"{d}.graded.json",
+                [{"model_probability": 0.5, "market_probability": 0.5, "result": "win"}], 1)
     (tmp_path / "data" / "predictions" / "2026-11-09.json").write_text("[]", encoding="utf-8")   # pregame, not graded
+    _graded(tmp_path / "data" / "predictions" / "2026-11-08.graded.json", [], 0)  # no decided lines: not in sitemap
     (tmp_path / "data" / "models" / "market_slope.json").write_text(json.dumps({"fitted_at": "2026-11-05T10:00:00+00:00"}),
                                                                     encoding="utf-8")
     monkeypatch.setattr(db, "ROOT", tmp_path)
@@ -305,6 +307,9 @@ def test_sitemap_dates_only_the_page_whose_change_date_is_known(client, env, mon
 
     dated = {u.find("s:loc", ns).text.split("testserver")[1]: u.find("s:lastmod", ns) for u in urls}
     assert dated["/performance"].text == "2026-11-06"
+    assert dated["/performance/2026-11-04"].text == "2026-11-04"
+    assert dated["/performance/2026-11-06"].text == "2026-11-06"
+    assert "/performance/2026-11-08" not in dated and "/performance/2026-11-09" not in dated
     legal_day = __import__("datetime").datetime.strptime(content._UPDATED, "%B %d, %Y").date().isoformat()
     assert dated["/legal/terms"].text == legal_day
     assert all(dated[f"/legal/{s}"].text == legal_day for s in content.LEGAL)

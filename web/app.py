@@ -677,6 +677,17 @@ async def sitemap(request: Request):
     legal_day = legal_lastmod()
     urls = [("/", None), ("/pricing", None), ("/performance", performance_lastmod())] + [
         (f"/legal/{s}", legal_day) for s in content.LEGAL]
+    # Public day recaps: one URL per graded date the index links to (summary only; skip huge row loads).
+    for path in sorted((db.ROOT / "data" / "predictions").glob("????-??-??.graded.json")):
+        day = path.name[:10]
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
+            continue
+        try:
+            decided = ((json.loads(path.read_text(encoding="utf-8")).get("summary") or {}).get("all") or {}).get("decided")
+        except (OSError, ValueError):
+            continue
+        if decided:
+            urls.append((f"/performance/{day}", day))
     body = "".join(f"<url><loc>{base_url(request)}{u}</loc>{f'<lastmod>{d}</lastmod>' if d else ''}</url>" for u, d in urls)
     return Response(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>',
                     media_type="application/xml")
