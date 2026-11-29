@@ -73,6 +73,8 @@ label.check input { width: auto; margin-top: .3em; }
 .brand span { color: var(--market); }
 main { padding: 0 clamp(16px, 4vw, 48px) 48px; max-width: 1160px; margin: 0 auto; }
 .lede { font-size: 1.15rem; color: var(--muted); }
+.positioning { font: 600 1.2rem/1.35 var(--display); color: var(--text); margin: 0 0 .85em; max-width: 28ch; }
+.work-head .positioning { font-size: 1.05rem; margin: -.15em 0 .6em; max-width: none; }
 .fine { color: var(--muted); font-size: .88rem; }
 .cta-row { display: flex; gap: .8rem; flex-wrap: wrap; }
 

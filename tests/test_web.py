@@ -131,6 +131,20 @@ def test_public_pages_render_with_disclosures(client):
     assert client.get("/legal/nope").status_code == 404
 
 
+def test_landing_and_explorer_share_the_positioning_line(client, env):
+    # Owner positioning (2026-11-28): research tool, not a pick seller. No win claim.
+    line = "We do the math. You make the call."
+    home = client.get("/").text
+    assert line in home and "1-800-GAMBLER" in home and "21+" in home
+    assert "class=\"positioning\"" in home
+    low = home.lower()
+    assert "can't lose" not in low and "sure thing" not in low and "beat the books" not in low
+    register(client)
+    write_board(env)
+    page = client.get("/app/explorer").text
+    assert line in page and "1-800-GAMBLER" in page and "class=\"positioning\"" in page
+
+
 def test_missing_pages_offer_ways_back_into_the_product(client):
     page = client.get("/nope").text
     assert "Page not found" in page

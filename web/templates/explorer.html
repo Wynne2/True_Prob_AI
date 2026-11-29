@@ -5,6 +5,7 @@
 {% block content %}
 <header class="work-head">
   <h1>Probability explorer</h1>
+  <p class="positioning">We do the math. You make the call.</p>
   {% if board %}<p class="muted">{{ board.slate }}: {{ board.rows | length }} lines, {{ board.pregame_games }} pregame games, read {{ board.scanned_at | ago }}{% if job.running %}; refreshing now{% endif %}.</p>{% endif %}
 </header>
 
