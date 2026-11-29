@@ -36,6 +36,20 @@
     <div><dt>Confidence</dt><dd>{{ r.confidence | replace('_', ' ') }}</dd><dd class="muted">{{ 'The model backs the gap' if r.model_agrees else 'The model alone puts this side below the price, so the gap is not model-backed' }}</dd></div>
   </dl>
   {% if r.weight <= 0 and r.edge > 0 %}<p class="flash note">This gap comes only from {{ r.venue }} pricing differently from the other venues. Our model has not beaten the market on this kind of line in testing, so treat it as a price difference, not a prediction.</p>{% endif %}
+  {% set pace = r.opponent_pace if r.opponent_pace is defined else none %}
+  {% set d_rank = r.defense_rank if r.defense_rank is defined else none %}
+  {% set d_stat = r.defense_stat_rank if r.defense_stat_rank is defined else none %}
+  {% set mins = r.recent_minutes if r.recent_minutes is defined else none %}
+  {% if pace is not none or d_rank is not none or d_stat is not none or mins is not none %}
+  <h2>Why this matchup</h2>
+  <p class="muted">Context from games before tip-off. These numbers do not change the probability above; they help you read the line.</p>
+  <dl class="facts why">
+    {% if pace is not none %}<div><dt>Opponent pace</dt><dd>{{ '%g' % pace }}</dd><dd class="muted">Possessions per 48 minutes, season to date before this slate</dd></div>{% endif %}
+    {% if d_rank is not none %}<div><dt>Opponent defense rank</dt><dd>{{ d_rank }}</dd><dd class="muted">1 is the weakest defensive rating among ranked teams</dd></div>{% endif %}
+    {% if d_stat is not none %}<div><dt>Defense vs {{ r.prop }}</dt><dd>{{ d_stat }}</dd><dd class="muted">Rank of how much this opponent allows at the player's position for this stat (1 = most allowed)</dd></div>{% endif %}
+    {% if mins is not none %}<div><dt>Recent minutes</dt><dd>{{ '%g' % mins }}</dd><dd class="muted">Average minutes in the player's last games before tip-off{% if r.minutes %}; tonight's projection {{ '%g' % r.minutes }}{% endif %}</dd></div>{% endif %}
+  </dl>
+  {% endif %}
   {% if r.warnings %}<h2>Checks that fired</h2><ul class="plain">{% for w in r.warnings %}<li>{{ w | replace('_', ' ') }}</li>{% endfor %}</ul>{% endif %}
   {% if r.notes %}<h2>Production model notes</h2><p class="notes">{{ r.notes }}</p>{% endif %}
   {% if other %}

@@ -76,6 +76,7 @@ def write_board(env, rows=None):
         "market_hi": 0.52, "venues": 3, "model_own": 0.55, "blended": 0.5, "weight": 0.0, "method": "market_blend",
         "edge": -0.024, "ev_per_100": -4.5, "confidence": "low", "projection": 21.0, "minutes": 32.0, "model_agrees": True,
         "warnings": [], "notes": "note",
+        "defense_rank": None, "defense_stat_rank": None, "recent_minutes": None, "opponent_pace": None,
     } for i in range(3)]
     jobs.BOARD_DIR.mkdir(parents=True, exist_ok=True)
     board = {"slate": "2026-11-15", "scanned_at": time.time(), "games": [], "pregame_games": 1, "sources": {"kalshi": 3},
@@ -878,6 +879,32 @@ def test_credits_charge_once_and_never_for_reopening(client, env):
     post(client, "/app/explorer/unlock")
     assert db.balance(user["id"]) == 14
     assert "Locked" not in client.get("/app/explorer").text
+
+
+def test_opened_line_shows_why_matchup_panel_from_board_context(client, env):
+    from web import db
+
+    register(client)
+    rows = [{
+        "id": "p0", "player": "Why Player", "team": "AAA", "opponent": "BBB", "game_id": "g1", "prop": "points",
+        "side": "over", "line": 22.5, "odds": -110, "venue": "Kalshi", "implied": 0.524, "market": 0.5,
+        "market_lo": 0.48, "market_hi": 0.52, "venues": 3, "model_own": 0.5, "blended": 0.5, "weight": 0.0,
+        "method": "market_blend", "edge": -0.024, "ev_per_100": -4.5, "confidence": "low", "projection": 23.0,
+        "minutes": 33.0, "model_agrees": True, "warnings": [], "notes": "",
+        "defense_rank": 4, "defense_stat_rank": 9, "recent_minutes": 31.2, "opponent_pace": 102.4,
+    }]
+    write_board(env, rows=rows)
+    locked = client.get("/app/prop/p0").text
+    assert "Why this matchup" not in locked
+    post(client, "/app/prop/p0/unlock")
+    page = client.get("/app/prop/p0").text
+    assert "Why this matchup" in page
+    assert "Opponent pace" in page and "102.4" in page
+    assert "Opponent defense rank" in page and ">4<" in page
+    assert "Defense vs points" in page and ">9<" in page
+    assert "Recent minutes" in page and "31.2" in page
+    assert "do not change the probability" in page
+    assert db.balance(db.get_user(email="ann@example.com")["id"]) == 19
 
 
 def test_every_charge_shows_a_receipt(client, env):
