@@ -21,7 +21,7 @@
     <thead><tr><th scope="col">Date</th><th scope="col">Final games</th><th scope="col">Lines graded</th><th scope="col">Our Brier</th><th scope="col">Market Brier</th><th scope="col">Flagged positive gaps</th><th scope="col">Their hit rate</th><th scope="col">Their flat-stake return</th></tr></thead>
     <tbody>
     {% for d in perf.dates %}
-      <tr><th scope="row">{{ d.date }}</th><td class="num">{{ d.games }}</td><td class="num">{{ '{:,}'.format(d.all.decided or 0) }}</td>
+      <tr><th scope="row"><a href="/performance/{{ d.date }}">{{ d.date }}</a></th><td class="num">{{ d.games }}</td><td class="num">{{ '{:,}'.format(d.all.decided or 0) }}</td>
       <td class="num">{{ d.all.brier_model | score }}</td><td class="num">{{ d.all.brier_market | score }}</td>
       <td class="num">{{ '{:,}'.format(d.positive_edge.decided or 0) }}</td><td class="num">{{ d.positive_edge.hit_rate | pct }}</td>
       <td class="num {{ d.positive_edge.flat_roi_per_bet | ret_tone }}">{{ d.positive_edge.flat_roi_per_bet | ret }}</td></tr>
@@ -34,8 +34,9 @@
       <td class="num {{ t.flagged_roi | ret_tone }}">{{ t.flagged_roi | ret }}</td></tr></tfoot>{% endif %}
   </table>
   </div>
-  <p>Check our numbers: download every graded line, as saved before tip-off with its result (CSV):
-  {% for d in perf.dates %}<a href="/performance/{{ d.date }}.csv" download>{{ d.date }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.
+  <p>Open a date for every line with the pre-game probability next to the result, or download the same rows (CSV):
+  {% for d in perf.dates %}<a href="/performance/{{ d.date }}">{{ d.date }}</a>
+  (<a href="/performance/{{ d.date }}.csv" download>CSV</a>){% if not loop.last %}, {% endif %}{% endfor %}.
   Or <a href="/performance/all.csv" download>every graded date in one file</a>, with a <code>date</code> column first.</p>
   <details class="columns"><summary>What each CSV column means</summary>
     <dl>{% for k, v in columns.items() %}<dt><code>{{ k }}</code></dt><dd>{{ v }}</dd>{% endfor %}</dl>

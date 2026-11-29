@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}{{ day.date }} graded board: True Prob AI{% endblock %}
+{% block description %}Every True Prob AI line from {{ day.date }}, with the pre-game probability next to the box-score result, compared with the market. Nothing left out.{% endblock %}
+{% block head %}
+{% if breadcrumbs %}<script type="application/ld+json">{{ breadcrumbs | tojson }}</script>{% endif %}
+{% endblock %}
+{% block content %}
+<section class="page-head">
+  <p class="muted"><a href="/performance">All graded dates</a></p>
+  <h1>{{ day.date }} board, graded</h1>
+  <p class="lede">Every line saved before tip-off for this date, with the published probability next to what happened. Nothing is hand-picked. Losses and voids stay in the table.</p>
+</section>
+
+<section class="band">
+  <h2>How the day compared with the market</h2>
+  <dl class="facts">
+    <div><dt>Lines graded</dt><dd>{{ '{:,}'.format(day.decided) }}</dd><dd class="muted">Of {{ '{:,}'.format(day.rows | length) }} saved lines{% if day.voids %}; {{ '{:,}'.format(day.voids) }} void{% endif %}</dd></div>
+    <div><dt>Our Brier</dt><dd>{{ day.brier_model | score }}</dd><dd class="muted">Lower is better; 0.25 is always guessing 50%</dd></div>
+    <div><dt>Market Brier</dt><dd>{{ day.brier_market | score }}</dd><dd class="muted">Same lines that had a market price</dd></div>
+    <div><dt>Final games</dt><dd>{{ day.games if day.games is not none else NO_DATA }}</dd><dd class="muted">Games with a final box score</dd></div>
+  </dl>
+  <p class="muted">Brier scores alone say whether our probabilities were better calibrated than the market that night. A single night is a small, correlated sample.</p>
+  <p><a href="/performance/{{ day.date }}.csv" download>Download every line (CSV)</a></p>
+</section>
+
+<section class="band">
+  <h2>Every graded line</h2>
+  <p class="muted">Pre-game probability is what the board published. Market is the no-vig consensus when it was recorded. Actual is the box-score number; result is win, loss or void at the listed line.</p>
+  <div class="table-scroll" role="region" aria-label="Graded lines for {{ day.date }}" tabindex="0">
+  <table class="data">
+    <thead>
+      <tr>
+        <th scope="col">Player / line</th>
+        <th scope="col">Venue</th>
+        <th scope="col">Published probability</th>
+        <th scope="col">Market</th>
+        <th scope="col">Actual</th>
+        <th scope="col">Result</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for r in day.rows %}
+      <tr>
+        <th scope="row">{{ r.player }}<small>{{ r.prop }}</small></th>
+        <td>{{ r.sportsbook or NO_DATA }}</td>
+        <td class="num">{{ r.model_probability | pct }}</td>
+        <td class="num">{{ r.market_probability | pct }}</td>
+        <td class="num">{% if r.actual is none %}{{ NO_DATA }}{% else %}{{ '%g' % r.actual }}{% endif %}</td>
+        <td>{{ r.result or NO_DATA }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="muted">{{ '{:,}'.format(day.rows | length) }} rows. Research only. <a href="/legal/risk">Risk disclosure</a>.</p>
+</section>
+{% endblock %}

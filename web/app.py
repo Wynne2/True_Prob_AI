@@ -497,6 +497,48 @@ async def performance(request: Request):
                   breadcrumbs=breadcrumb_list(base_url(request), ("Performance", "/performance")))
 
 
+def _graded_day(date: str) -> dict | None:
+    """One graded date for the public day recap: every saved line, plus the day's Brier vs market."""
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+        return None
+    path = db.ROOT / "data" / "predictions" / f"{date}.graded.json"
+    try:
+        graded = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    rows = list(graded.get("rows") or [])
+    if not rows:
+        return None
+    summary = graded.get("summary") or {}
+    all_ = summary.get("all") or {}
+    # Same gate as the index table: only dates with decided lines in the graded summary.
+    decided = int(all_.get("decided") or 0)
+    if not decided:
+        return None
+    totals = graded_totals(rows)
+    voids = sum(1 for r in rows if str(r.get("result") or "").lower() == "void")
+    return {
+        "date": date,
+        "rows": rows,  # every line; never drop losses
+        "games": summary.get("final_games"),
+        "decided": decided,
+        "voids": voids,
+        "brier_model": all_.get("brier_model", totals.get("brier_model")),
+        "brier_market": all_.get("brier_market", totals.get("brier_market")),
+    }
+
+
+async def performance_day(request: Request):
+    """Public per-date recap: every graded line with pre-game probability next to the result."""
+    day = await run_in_threadpool(_graded_day, request.path_params["date"])
+    if day is None:
+        raise HTTPException(404)
+    return render(request, "performance_day.html", day=day,
+                  breadcrumbs=breadcrumb_list(base_url(request),
+                                             ("Performance", "/performance"),
+                                             (day["date"], f"/performance/{day['date']}")))
+
+
 GRADED_COLUMN_NOTES = {
     "player": "Player name",
     "prop": "Stat, side and line, for example \"points over 14.5\"",
@@ -1446,7 +1488,9 @@ def P(path, endpoint, methods=("GET",)):
 
 
 routes = [
-    P("/", landing), P("/pricing", pricing), P("/performance", performance), P("/performance/all.csv", graded_csv_all), P("/performance/{date}.csv", graded_csv),
+    P("/", landing), P("/pricing", pricing), P("/performance", performance),
+    P("/performance/all.csv", graded_csv_all), P("/performance/{date}.csv", graded_csv),
+    P("/performance/{date}", performance_day),
     P("/legal/{slug}", legal),
     P("/healthz", healthz), P("/robots.txt", robots), P("/.well-known/security.txt", security_txt), P("/sitemap.xml", sitemap), P("/favicon.ico", favicon),
     P("/register", register, ("GET", "POST")), P("/login", login, ("GET", "POST")), P("/logout", logout, ("POST",)),

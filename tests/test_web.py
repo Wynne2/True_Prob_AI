@@ -342,8 +342,49 @@ def test_performance_totals_pool_every_graded_line_on_the_same_rows(client, monk
     page = client.get("/performance").text
     assert "All 2 dates" in page and "0.1700" in page and "0.1000" in page and '<td class="num ">0.0%</td>' in page
     assert "only the 2 of 3 lines that had a market price" in page
+    assert 'href="/performance/2026-11-01"' in page and 'href="/performance/2026-11-02"' in page
     monkeypatch.setattr(db, "ROOT", tmp_path / "empty")
     assert webapp._performance()["total"] is None and "All 0 dates" not in client.get("/performance").text
+
+
+def test_performance_day_recap_lists_every_line_with_market_comparison(client, monkeypatch, tmp_path):
+    # Owner priority: public day recaps, every line (wins and losses), honest market Brier.
+    from web import app as webapp, db
+
+    preds = tmp_path / "data" / "predictions"
+    preds.mkdir(parents=True)
+    rows = [
+        {"player": "A", "prop": "points over 20.5", "sportsbook": "kalshi", "model_probability": 0.6,
+         "market_probability": 0.55, "actual": 22.0, "result": "win"},
+        {"player": "B", "prop": "assists under 5.5", "sportsbook": "kalshi", "model_probability": 0.4,
+         "market_probability": 0.45, "actual": 7.0, "result": "loss"},
+        {"player": "C", "prop": "rebounds over 8.5", "sportsbook": "polymarket", "model_probability": 0.5,
+         "market_probability": 0.5, "actual": None, "result": "void"},
+    ]
+    _graded(preds / "2026-11-06.graded.json", rows, decided=2, games=4)
+    monkeypatch.setattr(db, "ROOT", tmp_path)
+    assert client.get("/performance/nope").status_code == 404
+    assert client.get("/performance/2026-11-99").status_code == 404
+    r = client.get("/performance/2026-11-06")
+    assert r.status_code == 200
+    page = r.text
+    assert "2026-11-06 board, graded" in page
+    assert "Every line saved before tip-off" in page and "Nothing is hand-picked" in page
+    assert "How the day compared with the market" in page
+    assert "A" in page and "points over 20.5" in page and "win" in page
+    assert "B" in page and "loss" in page and "C" in page and "void" in page  # losses and voids kept
+    assert "60.0%" in page and "55.0%" in page  # published and market for A
+    assert 'href="/performance/2026-11-06.csv"' in page
+    assert "X of Y hit" not in page and "hit rate tonight" not in page.lower()
+    crumbs = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
+    trail = next(json.loads(s) for s in crumbs if json.loads(s).get("@type") == "BreadcrumbList")
+    names = [i["name"] for i in trail["itemListElement"]]
+    assert names == ["Home", "Performance", "2026-11-06"]
+    # CSV route still serves the download, not the HTML page.
+    csv = client.get("/performance/2026-11-06.csv")
+    assert csv.status_code == 200 and "text/csv" in csv.headers["content-type"]
+    _graded(preds / "2026-11-07.graded.json", rows, decided=0)
+    assert client.get("/performance/2026-11-07").status_code == 404
 
 
 def test_a_missing_or_zero_return_is_not_coloured_as_a_gain_or_loss(client, env, monkeypatch, tmp_path):
