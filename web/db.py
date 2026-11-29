@@ -14,6 +14,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import sqlite3
 import time
@@ -91,7 +92,17 @@ CREATE TABLE IF NOT EXISTS advisor_runs (
     id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, slate TEXT NOT NULL, status TEXT NOT NULL,
     body TEXT NOT NULL DEFAULT '', created_at REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS preferences (
+    user_id INTEGER PRIMARY KEY,
+    stats TEXT NOT NULL DEFAULT '[]',
+    teams TEXT NOT NULL DEFAULT '[]',
+    min_edge REAL,
+    updated_at REAL NOT NULL
+);
 """
+
+# Markets a customer can pin for their daily shortlist (matches board row "prop" values).
+PREF_STATS = ("points", "rebounds", "assists", "threes", "steals", "blocks", "pra")
 
 
 def db_path() -> Path:
@@ -268,9 +279,50 @@ def delete_user(user_id: int) -> None:
             "region='', session_version=session_version+1 WHERE id=?",
             (f"deleted-{user_id}-{secrets.token_hex(4)}", time.time(), user_id),
         )
-        for table in ("tokens", "watchlist", "advisor_runs", "unlocks"):
+        for table in ("tokens", "watchlist", "advisor_runs", "unlocks", "preferences"):
             conn.execute(f"DELETE FROM {table} WHERE user_id=?", (user_id,))
         conn.execute("UPDATE events SET user_id=NULL WHERE user_id=?", (user_id,))
+
+
+def get_preferences(user_id: int) -> dict:
+    """Saved research filters for the daily shortlist. Empty lists mean "no filter on that field"."""
+    with connect() as conn:
+        row = conn.execute("SELECT stats, teams, min_edge, updated_at FROM preferences WHERE user_id=?", (user_id,)).fetchone()
+    if row is None:
+        return {"stats": [], "teams": [], "min_edge": None, "updated_at": None}
+    try:
+        stats = [s for s in json.loads(row["stats"] or "[]") if s in PREF_STATS]
+    except (TypeError, ValueError):
+        stats = []
+    try:
+        teams = [str(t).upper() for t in json.loads(row["teams"] or "[]") if str(t).strip()]
+    except (TypeError, ValueError):
+        teams = []
+    return {"stats": stats, "teams": teams, "min_edge": row["min_edge"], "updated_at": row["updated_at"]}
+
+
+def set_preferences(user_id: int, *, stats: list[str], teams: list[str], min_edge: float | None) -> dict:
+    """Replace the customer's preferences. Stats must be known markets; teams are upper-case abbreviations."""
+    clean_stats = [s for s in stats if s in PREF_STATS]
+    clean_teams = []
+    seen = set()
+    for t in teams:
+        abbr = re.sub(r"[^A-Z]", "", str(t).upper())[:3]
+        if abbr and abbr not in seen:
+            seen.add(abbr)
+            clean_teams.append(abbr)
+        if len(clean_teams) >= 30:
+            break
+    edge = None if min_edge is None else max(0.0, min(50.0, float(min_edge)))
+    now = time.time()
+    with connect() as conn:
+        conn.execute(
+            "INSERT INTO preferences (user_id, stats, teams, min_edge, updated_at) VALUES (?,?,?,?,?) "
+            "ON CONFLICT(user_id) DO UPDATE SET stats=excluded.stats, teams=excluded.teams, "
+            "min_edge=excluded.min_edge, updated_at=excluded.updated_at",
+            (user_id, json.dumps(clean_stats), json.dumps(clean_teams), edge, now),
+        )
+    return {"stats": clean_stats, "teams": clean_teams, "min_edge": edge, "updated_at": now}
 
 
 # ---------------------------------------------------------------------------

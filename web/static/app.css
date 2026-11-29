@@ -155,6 +155,9 @@ table.costs { border-collapse: collapse; width: 100%; max-width: 760px; margin-b
 .team-block { margin-bottom: 1.25rem; }
 .team-head { font-size: 1.15rem; margin: 0 0 .5rem; display: flex; flex-wrap: wrap; gap: .4rem 0.75rem; align-items: baseline; }
 .team-head .muted { font: 400 .9rem/1.4 var(--body); }
+.prefs-form fieldset { border: 1px solid var(--line); border-radius: var(--r-sm); padding: .75rem 1rem; margin: 0; }
+.prefs-form legend { padding: 0 .35rem; font-weight: 500; font-size: .92rem; }
+.pref-checks { display: flex; flex-wrap: wrap; gap: .35rem 1rem; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 20px; margin-bottom: 16px; }
 .panel.empty { padding: 40px 28px; }
 .panel.unlock { display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; border-color: var(--market); }

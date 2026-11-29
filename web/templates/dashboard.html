@@ -51,6 +51,24 @@
   </section>
 </div>
 
+<section class="panel">
+  <h2>Today's shortlist</h2>
+  {% set has_prefs = prefs.stats or prefs.teams or prefs.min_edge is not none %}
+  {% if not has_prefs %}
+    <p class="muted">Save markets, teams or a minimum gap on <a href="/app/account#preferences">Account</a> to build a daily shortlist from today's board (same idea as the watchlist, with your filters).</p>
+  {% elif not board %}
+    <p class="muted">No board yet today. Open the explorer to start the scan; your shortlist fills in once lines are priced.</p>
+  {% elif shortlist %}
+    <p class="muted">{{ shortlist_total }} line{{ 's' if shortlist_total != 1 }} match your saved preferences. Research only; not a pick list.</p>
+    <table class="data compact"><thead><tr><th scope="col">Line</th><th scope="col">Price</th><th scope="col">Gap</th><th scope="col"></th></tr></thead><tbody>
+      {% for r in shortlist %}<tr><td>{{ r.player }} {{ r.prop }} {{ r.side }} {{ '%g' % r.line }}<small>{{ r.team }} vs {{ r.opponent }}</small></td><td>{{ r.odds | american }} {{ r.venue }}</td><td class="num {{ r.edge | gap_tone }}">{{ r.edge | gap }}</td><td><a href="/app/prop/{{ r.id }}">View<span class="visually-hidden"> {{ r.player }} {{ r.prop }} {{ r.side }} {{ '%g' % r.line }}</span></a></td></tr>{% endfor %}
+    </tbody></table>
+    {% if shortlist_total > shortlist | length %}<p class="muted">Showing {{ shortlist | length }} of {{ shortlist_total }}. Tighten filters on <a href="/app/account#preferences">Account</a> or search in the <a href="/app/explorer">explorer</a>.</p>{% endif %}
+  {% else %}
+    <p class="muted">Nothing on today's board matches your preferences. <a href="/app/account#preferences">Edit preferences</a> or browse the <a href="/app/explorer">explorer</a>.</p>
+  {% endif %}
+</section>
+
 <div class="grid-2">
   <section class="panel">
     <h2>Watchlist</h2>

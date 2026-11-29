@@ -786,7 +786,8 @@ def test_old_password_hashes_still_work_and_are_upgraded_at_sign_in(client, env)
 def test_csrf_required_on_every_post(client, env):
     register(client)
     write_board(env)
-    for path in ("/app/prop/p0/unlock", "/app/explorer/unlock", "/billing/checkout", "/app/account/delete", "/logout"):
+    for path in ("/app/prop/p0/unlock", "/app/explorer/unlock", "/billing/checkout", "/app/account/delete",
+                 "/app/account/preferences", "/logout"):
         assert client.post(path, data={"csrf": "forged"}).status_code == 403, path
 
 
@@ -1362,12 +1363,58 @@ def test_account_deletion_erases_personal_data(client, env, monkeypatch):
     monkeypatch.setattr(billing, "cancel_now", lambda u: cancelled.append(u["id"]))
     user = register(client)
     post(client, "/app/watch", player="Player 0")
+    db.set_preferences(user["id"], stats=["points"], teams=["ATL"], min_edge=1.0)
     assert post(client, "/app/account/delete", password="wrong").headers["location"] == "/app/account"
     r = post(client, "/app/account/delete", password="correct horse 1")
     assert r.status_code == 200 and "Account deleted" in r.text and cancelled == [user["id"]]
     assert db.get_user(email="ann@example.com") is None
     assert not db.query("SELECT 1 FROM watchlist WHERE user_id=?", (user["id"],))
+    assert db.get_preferences(user["id"])["updated_at"] is None
     assert client.get("/app", follow_redirects=False).status_code == 303
+
+
+def test_research_preferences_feed_the_overview_shortlist(client, env):
+    # Owner priority: saved stats/teams/thresholds → in-app shortlist (email alerts need owner).
+    from web import app as webapp, db
+
+    rows = [
+        {"player": "A", "team": "ATL", "prop": "points", "edge": 0.03},
+        {"player": "B", "team": "BOS", "prop": "points", "edge": 0.01},
+        {"player": "C", "team": "ATL", "prop": "assists", "edge": 0.04},
+    ]
+    assert [r["player"] for r in webapp._shortlist_rows(rows, {"stats": ["points"], "teams": ["ATL"], "min_edge": 2})] == ["A"]
+    assert webapp._shortlist_rows(rows, {"stats": [], "teams": [], "min_edge": None}) == []
+
+    user = register(client)
+    page = client.get("/app/account").text
+    assert "Research preferences" in page and 'action="/app/account/preferences"' in page
+    assert "Email alerts for this shortlist are not available yet" in page
+    r = post(client, "/app/account/preferences", **{"stats": "points", "teams": "ATL, bos", "min_edge": "2"})
+    # starlette TestClient: multiple values need a list — also accept single
+    assert r.status_code == 303 and r.headers["location"].startswith("/app/account")
+    prefs = db.get_preferences(user["id"])
+    assert prefs["stats"] == ["points"] and prefs["teams"] == ["ATL", "BOS"] and prefs["min_edge"] == 2.0
+
+    write_board(env, rows=[{
+        "id": "p0", "player": "Short Player", "team": "ATL", "opponent": "WAS", "game_id": "g1", "prop": "points",
+        "side": "over", "line": 20.5, "odds": -110, "venue": "Kalshi", "implied": 0.5, "market": 0.48,
+        "market_lo": 0.47, "market_hi": 0.49, "venues": 2, "model_own": 0.5, "blended": 0.48, "weight": 0.0,
+        "method": "market_blend", "edge": 0.025, "ev_per_100": 0.0, "confidence": "low", "projection": 21.0,
+        "minutes": 30.0, "model_agrees": True, "warnings": [], "notes": "",
+        "defense_rank": None, "defense_stat_rank": None, "recent_minutes": None, "opponent_pace": None,
+    }, {
+        "id": "p1", "player": "Other", "team": "BOS", "opponent": "NYK", "game_id": "g2", "prop": "assists",
+        "side": "over", "line": 5.5, "odds": -110, "venue": "Kalshi", "implied": 0.5, "market": 0.5,
+        "market_lo": 0.5, "market_hi": 0.5, "venues": 1, "model_own": 0.5, "blended": 0.5, "weight": 0.0,
+        "method": "market_blend", "edge": 0.0, "ev_per_100": 0.0, "confidence": "low", "projection": 5.0,
+        "minutes": 28.0, "model_agrees": True, "warnings": [], "notes": "",
+        "defense_rank": None, "defense_stat_rank": None, "recent_minutes": None, "opponent_pace": None,
+    }])
+    overview = client.get("/app").text
+    assert "Today's shortlist" in overview and "Short Player" in overview and "not a pick list" in overview
+    assert "Other" not in overview or "assists" not in overview  # filtered out by stats+gap
+    export = client.get("/app/account/data.json").json()
+    assert export["preferences"]["stats"] == ["points"] and export["preferences"]["teams"] == ["ATL", "BOS"]
 
 
 def test_no_secrets_in_pages(client, env, monkeypatch):

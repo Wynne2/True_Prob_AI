@@ -33,6 +33,30 @@
   </section>
 </div>
 
+<section class="panel" id="preferences">
+  <h2>Research preferences</h2>
+  <p class="muted">Saved filters for your daily shortlist on Overview. They do not change any probability. Email alerts for this shortlist are not available yet.</p>
+  <form method="post" action="/app/account/preferences" class="stack prefs-form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <fieldset>
+      <legend>Markets</legend>
+      <div class="pref-checks">
+      {% for s in pref_stats %}
+        <label class="check"><input type="checkbox" name="stats" value="{{ s }}" {% if s in prefs.stats %}checked{% endif %}> {{ s }}</label>
+      {% endfor %}
+      </div>
+    </fieldset>
+    <label>Teams <span class="muted">(comma-separated abbreviations, e.g. ATL, BOS)</span>
+      <input type="text" name="teams" value="{{ prefs.teams | join(', ') }}" autocomplete="off" spellcheck="false" autocapitalize="characters" maxlength="120">
+    </label>
+    <label>Minimum gap (probability points)
+      <input type="number" name="min_edge" value="{{ '' if prefs.min_edge is none else '%g' % prefs.min_edge }}" min="0" max="50" step="0.1" placeholder="e.g. 2">
+    </label>
+    <p class="muted">Leave markets or teams empty to skip that filter. Gap is the same number the explorer shows; only lines at or above it appear in the shortlist.</p>
+    <button class="btn small">Save preferences</button>
+  </form>
+</section>
+
 <section class="panel">
   <h2>Usage history</h2>
   {% if history %}
@@ -95,10 +119,10 @@
   </section>
   <section class="panel danger">
     <h2>Privacy</h2>
-    <p>We keep your email, plan, credit history, watchlist and Advisor analyses. We do not sell data or use advertising trackers. <a href="/legal/privacy">Privacy policy</a>.</p>
-    <p><a href="/app/account/data.json" download>Download your data (JSON)</a>: account, credit history, unlocks, watchlist, Advisor analyses and security log.</p>
+    <p>We keep your email, plan, credit history, watchlist, research preferences and Advisor analyses. We do not sell data or use advertising trackers. <a href="/legal/privacy">Privacy policy</a>.</p>
+    <p><a href="/app/account/data.json" download>Download your data (JSON)</a>: account, credit history, unlocks, watchlist, preferences, Advisor analyses and security log.</p>
     <h3>Delete your account</h3>
-    <p>This cancels any subscription immediately, without a refund for the current period, and erases your email, watchlist and analyses. It cannot be undone.</p>
+    <p>This cancels any subscription immediately, without a refund for the current period, and erases your email, watchlist, preferences and analyses. It cannot be undone.</p>
     <form method="post" action="/app/account/delete" class="stack" data-confirm="Delete your account for good? This cannot be undone."><input type="hidden" name="csrf" value="{{ csrf }}">
       <div class="pw">
         <label for="delete-password">Password</label>

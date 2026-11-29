@@ -874,6 +874,26 @@ async def reset(request: Request):
 # App: dashboard, explorer, arbitrage, advisor
 # ---------------------------------------------------------------------------
 
+def _shortlist_rows(rows: list[dict], prefs: dict) -> list[dict]:
+    """Apply saved research preferences to a board. Empty filters are skipped; no hit-count ranking."""
+    stats = set(prefs.get("stats") or [])
+    teams = {t.upper() for t in (prefs.get("teams") or [])}
+    min_edge = prefs.get("min_edge")
+    threshold = None if min_edge is None else float(min_edge) / 100.0
+    if not stats and not teams and threshold is None:
+        return []
+    out = []
+    for r in rows:
+        if stats and r.get("prop") not in stats:
+            continue
+        if teams and str(r.get("team") or "").upper() not in teams:
+            continue
+        if threshold is not None and float(r.get("edge") or 0) < threshold:
+            continue
+        out.append(r)
+    return sorted(out, key=lambda r: (-float(r.get("edge") or 0), r.get("player") or ""))
+
+
 async def dashboard(request: Request):
     user, redirect = need_user(request)
     if redirect:
@@ -882,13 +902,15 @@ async def dashboard(request: Request):
     watch = db.query("SELECT * FROM watchlist WHERE user_id=? ORDER BY created_at DESC LIMIT ?", (user["id"], WATCH_LIMIT))
     watched = {w["key"] for w in watch}
     hits = [r for r in (board or {}).get("rows", []) if r["player"].lower() in watched]
+    prefs = db.get_preferences(user["id"])
+    shortlist = _shortlist_rows((board or {}).get("rows", []), prefs)
     perf = await run_in_threadpool(_performance)
     steps = [("Confirm your email", bool(user["verified_at"]), "/app/account"),
              ("Open your first line or today's board", bool(db.query("SELECT 1 FROM unlocks WHERE user_id=? LIMIT 1", (user["id"],))),
               "/app/explorer"),
              ("Watch a player from any line's page", bool(watch), "/app/explorer")]
     return render(request, "dashboard.html", user=user, board=board, arb=arb, watch=watch, watch_hits=hits[:WATCH_SHOWN],
-                  watch_total=len(hits),
+                  watch_total=len(hits), prefs=prefs, shortlist=shortlist[:WATCH_SHOWN], shortlist_total=len(shortlist),
                   steps=None if all(done for _, done, _ in steps) else steps,
                   history=db.history(user["id"], 8), perf_dates=perf["dates"][-3:],
                   runs=db.query("SELECT id, slate, status, created_at FROM advisor_runs WHERE user_id=? ORDER BY id DESC LIMIT 5", (user["id"],)),
@@ -1165,7 +1187,28 @@ async def account(request: Request):
     # Free-plan grant alone is not a charge; nudge until the first spend (same idea as Overview).
     charged = any(h["delta"] < 0 for h, _ in history)
     return render(request, "account.html", user=user, history=history, charged=charged, usage=db.period_usage(user),
-                  security=[(SECURITY_EVENTS[s["action"]], s["at"]) for s in security], dev_verify=request.session.get("dev_verify"))
+                  prefs=db.get_preferences(user["id"]), pref_stats=db.PREF_STATS,
+                  security=[(SECURITY_EVENTS[s["action"]], s["at"]) for s in security],
+                  dev_verify=request.session.get("dev_verify"))
+
+
+async def save_preferences(request: Request):
+    form = await checked_form(request)
+    user, redirect = need_user(request)
+    if redirect:
+        return redirect
+    stats = form.getlist("stats") if hasattr(form, "getlist") else ([form.get("stats")] if form.get("stats") else [])
+    stats = [str(s) for s in stats if s]
+    teams = [t.strip() for t in str(form.get("teams") or "").split(",") if t.strip()]
+    raw_edge = str(form.get("min_edge") or "").strip()
+    try:
+        min_edge = float(raw_edge) if raw_edge else None
+    except ValueError:
+        flash(request, "Minimum gap must be a number of probability points.", "warn")
+        return RedirectResponse("/app/account#preferences", 303)
+    db.set_preferences(user["id"], stats=stats, teams=teams, min_edge=min_edge)
+    flash(request, "Research preferences saved. Your Overview shortlist uses them on today's board.")
+    return RedirectResponse("/app/account#preferences", 303)
 
 
 SECURITY_EVENTS = {"login.ok": "Signed in", "login.failed": "Sign-in with a wrong password", "password.change": "Password changed",
@@ -1239,6 +1282,8 @@ async def data_export(request: Request):
                      for r in rows("SELECT * FROM unlocks WHERE user_id=? ORDER BY created_at")],
         "watchlist": [{"at": iso(r["created_at"]), "player": r["label"]}
                       for r in rows("SELECT * FROM watchlist WHERE user_id=? ORDER BY created_at")],
+        "preferences": (lambda p: {"stats": p["stats"], "teams": p["teams"], "min_edge": p["min_edge"],
+                                   "updated_at": iso(p["updated_at"])} if p["updated_at"] else None)(db.get_preferences(uid)),
         "advisor_runs": [{"at": iso(r["created_at"]), "slate": r["slate"], "status": r["status"], "text": r["body"]}
                          for r in rows("SELECT * FROM advisor_runs WHERE user_id=? ORDER BY id")],
         "security_log": [{"at": iso(r["at"]), "action": r["action"]}
@@ -1512,6 +1557,7 @@ routes = [
     P("/app/advisor", advisor), P("/app/advisor/run", advisor_run, ("POST",)), P("/app/advisor/{run_id:int}", advisor_view),
     P("/app/account", account), P("/app/account/password", change_password, ("POST",)),
     P("/app/account/sessions", sign_out_others, ("POST",)), P("/app/account/history.csv", history_csv),
+    P("/app/account/preferences", save_preferences, ("POST",)),
     P("/app/watchlist.csv", watchlist_csv),
     P("/app/account/data.json", data_export),
     P("/app/account/delete", delete_account, ("POST",)),
