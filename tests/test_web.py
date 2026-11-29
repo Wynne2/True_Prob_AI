@@ -1478,6 +1478,36 @@ def test_explorer_filter_form_is_labelled_for_search_and_mobile_keyboards(client
     assert 'name="watch"' not in page  # no empty watchlist checkbox
 
 
+def test_explorer_can_group_lines_by_team_for_research(client, env):
+    # Owner priority: team view as a research tool only (no hit-count bragging).
+    from web import app as webapp, db
+
+    assert webapp._team_groups([{"team": "BOS", "id": "1"}, {"team": "ATL", "id": "2"}, {"team": "BOS", "id": "3"}]) == [
+        ("ATL", [{"team": "ATL", "id": "2"}]),
+        ("BOS", [{"team": "BOS", "id": "1"}, {"team": "BOS", "id": "3"}]),
+    ]
+    register(client)
+    rows = []
+    for i, (team, opp) in enumerate((("ATL", "WAS"), ("ATL", "WAS"), ("BOS", "NYK"))):
+        rows.append({
+            "id": f"p{i}", "player": f"Player {i}", "team": team, "opponent": opp, "game_id": f"g{team}",
+            "prop": "points", "side": "over", "line": 20.5 + i, "odds": -110, "venue": "Kalshi",
+            "implied": 0.524, "market": 0.5, "market_lo": 0.48, "market_hi": 0.52, "venues": 3,
+            "model_own": 0.55, "blended": 0.5, "weight": 0.0, "method": "market_blend", "edge": -0.024,
+            "ev_per_100": -4.5, "confidence": "low", "projection": 21.0, "minutes": 32.0,
+            "model_agrees": True, "warnings": [], "notes": "note",
+            "defense_rank": None, "defense_stat_rank": None, "recent_minutes": None, "opponent_pace": None,
+        })
+    write_board(env, rows=rows)
+    page = client.get("/app/explorer?view=team").text
+    assert 'name="view" value="team"' in page and 'checked' in page
+    assert "Grouped by team for research" in page and "not a pick list" in page
+    assert 'id="team-1"' in page and ">ATL<" in page and ">BOS<" in page
+    assert "X of Y" not in page and "of Y hit" not in page
+    db.spend(db.get_user(email="ann@example.com")["id"], "board", "2026-11-15")
+    assert "Player 0" in client.get("/app/explorer?view=team").text
+
+
 def test_explorer_can_filter_to_the_customers_watchlist(client, env):
     # Reddit prop-tool users lean on filters to cut noise; watchlist is the shortlist they already built.
     register(client)

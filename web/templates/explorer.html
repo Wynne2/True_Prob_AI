@@ -41,14 +41,40 @@
     <label>Sort<select name="sort">{% for k, v in sorts %}<option value="{{ k }}" {% if q.get('sort', 'edge' if unlocked else 'player') == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
     {% if unlocked %}<label class="check"><input type="checkbox" name="backed" value="1" {% if q.get('backed') == '1' %}checked{% endif %}> Only lines the model backs</label>{% endif %}
     {% if watch %}<label class="check"><input type="checkbox" name="watch" value="1" {% if q.get('watch') == '1' %}checked{% endif %}> Only my watchlist</label>{% endif %}
+    <label class="check"><input type="checkbox" name="view" value="team" {% if q.get('view') == 'team' %}checked{% endif %}> Group by team</label>
     <button class="btn small ghost">Apply</button>
   </form>
 
   {{ rail_key(own=True) }}
-  <p class="muted">{{ total }} of {{ board.rows | length }} lines match.{% if filtered %} <a href="/app/explorer">Clear filters</a>.{% endif %} The gap is the probability used for edge minus the offered price's own probability. When the model's weight is 0, that probability is the market consensus, so a gap only means this venue is priced differently from the others.</p>
+  <p class="muted">{{ total }} of {{ board.rows | length }} lines match.{% if filtered %} <a href="/app/explorer">Clear filters</a>.{% endif %} The gap is the probability used for edge minus the offered price's own probability. When the model's weight is 0, that probability is the market consensus, so a gap only means this venue is priced differently from the others.{% if team_groups %} Grouped by team for research; this is not a pick list.{% endif %}</p>
 
   {% if not rows %}
   <section class="panel empty"><h2>No lines match these filters</h2><p>Today's board has {{ board.rows | length }} lines. Widen the odds range or pick another market, or <a href="/app/explorer">clear the filters</a>.</p></section>
+  {% elif team_groups %}
+  {% for team, group in team_groups %}
+  <section class="team-block" aria-labelledby="team-{{ loop.index }}">
+    <h2 id="team-{{ loop.index }}" class="team-head">{{ team }}<span class="muted"> vs {{ group[0].opponent if group else '' }} · {{ group | length }} line{{ 's' if group | length != 1 }}</span></h2>
+    <div class="table-scroll" role="region" aria-label="{{ team }} lines" tabindex="0">
+    <table class="data board">
+      <thead><tr><th scope="col">Line</th><th scope="col">Best price</th><th scope="col" class="railcol">Probability, 0 to 100%</th><th scope="col">Gap</th><th scope="col">Model weight</th><th scope="col"></th></tr></thead>
+      <tbody>
+      {% for r in group %}
+        {% set open = unlocked or r.id in mine %}
+        <tr>
+          {% set prop_href = '/app/prop/' ~ r.id ~ '?from=' ~ (explorer_here | urlquote) %}
+          <th scope="row"><a href="{{ prop_href }}">{{ r.player }}</a><small>{{ r.prop }} {{ r.side }} {{ '%g' % r.line }}</small></th>
+          <td class="num">{{ r.odds | american }}<small>{{ r.venue }}</small></td>
+          <td class="railcol">{% if open %}{{ rail(r.implied, r.market, r.blended, r.model_own, r.market_lo, r.market_hi, r.player ~ ' probability rail') }}{% else %}{{ rail(r.implied, none, none, none, none, none, r.player ~ ' price only') }}{% endif %}</td>
+          <td class="num">{% if open %}<span class="{{ r.edge | gap_tone }}">{{ r.edge | gap }}</span>{% else %}<span class="muted">Locked</span>{% endif %}</td>
+          <td class="num">{% if open %}{{ '%.2f' % r.weight }}{% if not r.model_agrees %}<small class="warn-text">model disagrees</small>{% endif %}{% else %}–{% endif %}</td>
+          <td><a href="{{ prop_href }}">{{ 'Details' if open else 'Open, ' ~ costs.prop ~ ' credit' }}<span class="visually-hidden">: {{ r.player }} {{ r.prop }} {{ r.side }} {{ '%g' % r.line }}</span></a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+  {% endfor %}
   {% else %}
   <div class="table-scroll" role="region" aria-label="Today's lines" tabindex="0">
   <table class="data board">
