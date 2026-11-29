@@ -36,10 +36,10 @@ FAQ = [
      "We do not claim that, and our published results do not show it. On the lines we have graded so far, the "
      "no-vig market consensus has been at least as accurate as our own model, so the model's fitted weight is "
      "currently zero for most markets and the probability you see is the market consensus. The Performance page "
-     "shows every graded date, including the losing ones."),
+     "shows every graded date, including the losing ones, and each date opens a full line-by-line recap."),
     ("Is this betting or investment advice?",
-     "No. True Prob AI is a research and information tool. It does not take bets, hold funds, place trades or tell "
-     "you what to do with your money. Any decision you make is yours."),
+     "No. True Prob AI is a research and information tool: we do the math, you make the call. It does not take "
+     "bets, hold funds, place trades or tell you what to do with your money. Any decision you make is yours."),
     ("What are credits?",
      f"Credits are usage units for this service. Opening one line's analysis costs {COSTS['prop']} credit, the full "
      f"board for a day costs {COSTS['board']}, an AI Advisor analysis costs {COSTS['advisor']} and the arbitrage "

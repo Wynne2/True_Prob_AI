@@ -134,10 +134,15 @@ def test_public_pages_render_with_disclosures(client):
 
 def test_landing_and_explorer_share_the_positioning_line(client, env):
     # Owner positioning (2026-11-28): research tool, not a pick seller. No win claim.
+    from web import content
+
     line = "We do the math. You make the call."
     home = client.get("/").text
     assert line in home and "1-800-GAMBLER" in home and "21+" in home
     assert "class=\"positioning\"" in home
+    assert "Public graded recaps" in home and "Watchlists and shortlists" in home
+    assert "we do the math, you make the call" in dict(content.FAQ)["Is this betting or investment advice?"].lower()
+    assert "line-by-line recap" in dict(content.FAQ)["Does it beat the market?"]
     low = home.lower()
     assert "can't lose" not in low and "sure thing" not in low and "beat the books" not in low
     register(client)
