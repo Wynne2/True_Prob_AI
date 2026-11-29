@@ -36,6 +36,7 @@ def _season(n_teams=12, games=6, leaky_team="T0"):
                         "fg3a": 6, "passes": 45, "rebound_chances": 13, "rebound_chances_total": 13,
                         "usage_percentage": 0.24,
                         "defensive_rating": 125 if team == leaky_team else 110, "possessions": 70,
+                        "pace": 105.0 if team == leaky_team else 98.0,
                     })
     return logs
 
@@ -85,6 +86,26 @@ def test_find_for_slate_prices_screened_props():
     assert r["steps_passed"] == 3
     assert r["edge"] == pytest.approx(0.60 - 110 / 210)
     assert r["expected_roi"] == pytest.approx(0.60 * (100 / 110) - 0.40)
+
+
+def test_find_for_slate_attaches_why_context_without_changing_probabilities():
+    # Owner priority: line page research context from repo data (pace, defense rank, minutes).
+    logs = _season()
+    for r in logs:
+        r["team_abbr"] = r["team_id"]
+    prop = NS(player_id="T1-G", player_name="Guard One", team_abbr="T1", opponent_abbr="T0",
+              prop_type=PropType.POINTS, side=PropSide.OVER, line=24.5, sportsbook_odds=-110,
+              implied_probability=0.52, true_probability=0.52, candidate_probability=0.55,
+              candidate_projection=25.0, best_book_key="kalshi", candidate_outside_range=False,
+              expected_minutes=30.0)
+    before = prop.true_probability
+    mf.find_for_slate([prop], date(2026, 12, 1), season="2026-27", logs=logs)
+    assert prop.true_probability == before
+    why = prop.why_context
+    assert why["defense_rank"] == 1
+    assert why["defense_stat_rank"] is not None and why["defense_stat_rank"] >= 1
+    assert why["recent_minutes"] == pytest.approx(32.0)
+    assert why["opponent_pace"] == pytest.approx(105.0)
 
 
 def _s(step1=True, step2=True, step3=True):

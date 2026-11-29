@@ -62,6 +62,7 @@ class SeasonState:
 
     def __init__(self):
         self.drtg: dict[str, list[float]] = defaultdict(list)
+        self.pace: dict[str, list[float]] = defaultdict(list)  # team possessions/48, for research context only
         self.fp_allowed: dict[tuple[str, str], list[float]] = defaultdict(list)        # (team, group) -> per game
         self.stat_allowed: dict[tuple[str, str, str], list[float]] = defaultdict(list)  # (team, group, stat)
         self.player: dict[str, list[dict]] = defaultdict(list)
@@ -80,6 +81,9 @@ class SeasonState:
             d = team_game_rate(members, "defensive_rating")
             if d:
                 self.drtg[team].append(d)
+            pace = team_game_rate(members, "pace")
+            if pace:
+                self.pace[team].append(pace)
         for gid, teams in teams_in_game.items():
             if len(teams) != 2:
                 continue
@@ -106,6 +110,13 @@ class SeasonState:
 
     def stat_group_ranks(self, group: str, stat: str) -> dict[str, int]:
         return self._bottom({t: v for (t, g, s), v in self.stat_allowed.items() if g == group and s == stat})
+
+    def team_pace(self, team_id: str) -> float | None:
+        """Mean pace for a team with enough games; research display only (does not change probabilities)."""
+        vals = self.pace.get(str(team_id)) or []
+        if len(vals) < MIN_TEAM_GAMES:
+            return None
+        return sum(vals) / len(vals)
 
     def averages(self, pid: str) -> dict | None:
         rows = self.player.get(pid) or []
@@ -265,9 +276,17 @@ def find_for_slate(props: list, slate: date, season: str | None = None, logs: li
         implied = float(prop.implied_probability)
         prop.matchup_screen = tag(s, getattr(prop.side, "value", str(prop.side)), p, implied,
                                   bool(getattr(prop, "candidate_outside_range", False)))
+        # Research context for the line page (pace / defense rank / recent minutes). Not a pick signal.
+        avg = s["averages"] or {}
+        pace = state.team_pace(opp)
+        prop.why_context = {
+            "defense_rank": s["defense_rank"],
+            "defense_stat_rank": s["position_stat_rank"],
+            "recent_minutes": None if not avg else round(float(avg["minutes"]), 1),
+            "opponent_pace": None if pace is None else round(float(pace), 1),
+        }
         if steps < min_steps:
             continue
-        avg = s["averages"] or {}
         out.append({
             "player": prop.player_name, "team": prop.team_abbr, "opponent": prop.opponent_abbr,
             "prop": f"{stat} {getattr(prop.side, 'value', prop.side)} {prop.line:g}",

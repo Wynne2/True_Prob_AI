@@ -1522,6 +1522,18 @@ def test_prop_row_keeps_every_probability_separate():
     assert row["implied"] == pytest.approx(0.40) and row["market"] == 0.42 and row["blended"] == 0.42
     assert row["model_own"] == 0.30 and row["weight"] == 0.0 and row["model_agrees"] is False
     assert row["ev_per_100"] == pytest.approx(100 * (0.42 * 2.5 - 1))
+    assert row["defense_rank"] is None and row["opponent_pace"] is None
+
+
+def test_prop_row_carries_why_context_for_the_line_page():
+    from tests.test_advisor import make_prop
+    from web.jobs import prop_row
+
+    p = make_prop("Why Player", odds=-110, edge=0.0, true_prob=0.52)
+    p.why_context = {"defense_rank": 7, "defense_stat_rank": 12, "recent_minutes": 31.5, "opponent_pace": 101.2}
+    row = prop_row(p)
+    assert row["defense_rank"] == 7 and row["defense_stat_rank"] == 12
+    assert row["recent_minutes"] == 31.5 and row["opponent_pace"] == 101.2
 
 
 def test_arbitrage_shows_both_close_dates_and_flags_reviewed_pairs_with_different_deadlines(client, env):

@@ -137,6 +137,21 @@ def prop_row(p) -> dict:
         "model_agrees": bool(model_agrees(p)),
         "warnings": list(getattr(p, "calibration_warnings", None) or [])[:8],
         "notes": (p.explanation or "")[:900],
+        # Research context from Matchup Finder (engine/candidate/matchups.py). Display only.
+        **_why_fields(p),
+    }
+
+
+def _why_fields(p) -> dict:
+    """Opponent pace, defense ranks and recent minutes when the slate enricher attached them."""
+    why = getattr(p, "why_context", None) or {}
+    screen = getattr(p, "matchup_screen", None) or {}
+    defense_rank = why.get("defense_rank", screen.get("defense_rank"))
+    return {
+        "defense_rank": None if defense_rank is None else int(defense_rank),
+        "defense_stat_rank": None if why.get("defense_stat_rank") is None else int(why["defense_stat_rank"]),
+        "recent_minutes": why.get("recent_minutes"),
+        "opponent_pace": why.get("opponent_pace"),
     }
 
 
