@@ -643,16 +643,20 @@ def test_reopening_a_used_confirmation_link_says_the_email_is_already_confirmed(
 def test_first_run_checklist_tracks_progress_then_disappears(client, env):
     register(client, verify=False)
     page = client.get("/app").text
-    assert "Getting started" in page and "0 of 3 done" in page
+    assert "Getting started" in page and "0 of 4 done" in page
+    assert "Save research preferences" in page and 'href="/app/account#preferences"' in page
     assert "Nothing opened yet." in page and 'href="/app/explorer"' in page
     link = re.search(r'href="[^"]*(/verify\?token=[^"]+)"', page).group(1)
     client.get(link)
     write_board(env)
     post(client, "/app/prop/p0/unlock")
     page = client.get("/app").text
-    assert "2 of 3 done" in page
+    assert "2 of 4 done" in page
     assert "Nothing opened yet." not in page  # first unlock removes the nudge
     post(client, "/app/watch", player="Player 0")
+    page = client.get("/app").text
+    assert "3 of 4 done" in page and "Save research preferences" in page
+    post(client, "/app/account/preferences", **{"stats": "points", "teams": "", "min_edge": ""})
     assert "Getting started" not in client.get("/app").text
 
 

@@ -923,7 +923,8 @@ async def dashboard(request: Request):
     steps = [("Confirm your email", bool(user["verified_at"]), "/app/account"),
              ("Open your first line or today's board", bool(db.query("SELECT 1 FROM unlocks WHERE user_id=? LIMIT 1", (user["id"],))),
               "/app/explorer"),
-             ("Watch a player from any line's page", bool(watch), "/app/explorer")]
+             ("Watch a player from any line's page", bool(watch), "/app/explorer"),
+             ("Save research preferences", bool(prefs.get("updated_at")), "/app/account#preferences")]
     return render(request, "dashboard.html", user=user, board=board, arb=arb, watch=watch, watch_hits=hits[:WATCH_SHOWN],
                   watch_total=len(hits), prefs=prefs, shortlist=shortlist[:WATCH_SHOWN], shortlist_total=len(shortlist),
                   unlocked=unlocked, mine=mine,
