@@ -969,6 +969,20 @@ def test_opened_line_shows_why_matchup_panel_from_board_context(client, env):
     assert "Recent minutes" in page and "31.2" in page
     assert "do not change the probability" in page
     assert db.balance(db.get_user(email="ann@example.com")["id"]) == 19
+    # Unlocked line with no context still says so (missing context ≠ a broken unlock).
+    bare = [{
+        "id": "p1", "player": "Bare Player", "team": "AAA", "opponent": "BBB", "game_id": "g1", "prop": "points",
+        "side": "over", "line": 10.5, "odds": -110, "venue": "Kalshi", "implied": 0.5, "market": 0.5,
+        "market_lo": 0.5, "market_hi": 0.5, "venues": 1, "model_own": 0.5, "blended": 0.5, "weight": 0.0,
+        "method": "market_blend", "edge": 0.0, "ev_per_100": 0.0, "confidence": "low", "projection": 10.0,
+        "minutes": 20.0, "model_agrees": True, "warnings": [], "notes": "",
+        "defense_rank": None, "defense_stat_rank": None, "recent_minutes": None, "opponent_pace": None,
+    }]
+    write_board(env, rows=bare)
+    post(client, "/app/prop/p1/unlock")
+    empty = client.get("/app/prop/p1").text
+    assert "Why this matchup" in empty and "Matchup context is not available for this line" in empty
+    assert "Opponent pace" not in empty
 
 
 def test_every_charge_shows_a_receipt(client, env):

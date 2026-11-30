@@ -49,6 +49,9 @@
     {% if d_stat is not none %}<div><dt>Defense vs {{ r.prop }}</dt><dd>{{ d_stat }}</dd><dd class="muted">Rank of how much this opponent allows at the player's position for this stat (1 = most allowed)</dd></div>{% endif %}
     {% if mins is not none %}<div><dt>Recent minutes</dt><dd>{{ '%g' % mins }}</dd><dd class="muted">Average minutes in the player's last games before tip-off{% if r.minutes %}; tonight's projection {{ '%g' % r.minutes }}{% endif %}</dd></div>{% endif %}
   </dl>
+  {% else %}
+  <h2>Why this matchup</h2>
+  <p class="muted">Matchup context is not available for this line. Opening still shows the consensus, gap and projection above.</p>
   {% endif %}
   {% if r.warnings %}<h2>Checks that fired</h2><ul class="plain">{% for w in r.warnings %}<li>{{ w | replace('_', ' ') }}</li>{% endfor %}</ul>{% endif %}
   {% if r.notes %}<h2>Production model notes</h2><p class="notes">{{ r.notes }}</p>{% endif %}
