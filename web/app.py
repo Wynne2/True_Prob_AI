@@ -1239,6 +1239,10 @@ async def save_preferences(request: Request):
     user, redirect = need_user(request)
     if redirect:
         return redirect
+    if form.get("clear"):
+        db.set_preferences(user["id"], stats=[], teams=[], min_edge=None)
+        flash(request, "Research preferences cleared. Overview will not build a shortlist until you save filters again.")
+        return RedirectResponse("/app/account#preferences", 303)
     stats = form.getlist("stats") if hasattr(form, "getlist") else ([form.get("stats")] if form.get("stats") else [])
     stats = [str(s) for s in stats if s]
     teams = [t.strip() for t in str(form.get("teams") or "").split(",") if t.strip()]

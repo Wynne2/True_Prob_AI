@@ -55,6 +55,13 @@
     <p class="muted">Leave markets or teams empty to skip that filter. Gap is the same number the explorer shows; only lines at or above it appear in the shortlist.</p>
     <button class="btn small">Save preferences</button>
   </form>
+  {% if prefs.updated_at %}
+  <form method="post" action="/app/account/preferences" class="inline">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="clear" value="1">
+    <button class="btn small ghost">Clear preferences</button>
+  </form>
+  {% endif %}
 </section>
 
 <section class="panel">

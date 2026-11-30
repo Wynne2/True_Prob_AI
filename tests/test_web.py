@@ -1453,6 +1453,12 @@ def test_research_preferences_feed_the_overview_shortlist(client, env):
     assert "Short Player" in filtered and 'name="min_edge" value="2"' in filtered
     thin = client.get("/app/explorer?prop=points&min_edge=3").text
     assert "Short Player" not in thin and "No lines match these filters" in thin
+    account = client.get("/app/account").text
+    assert "Clear preferences" in account and 'name="clear" value="1"' in account
+    post(client, "/app/account/preferences", clear="1")
+    cleared = db.get_preferences(user["id"])
+    assert cleared["stats"] == [] and cleared["teams"] == [] and cleared["min_edge"] is None
+    assert "Save markets, teams or a minimum gap" in client.get("/app").text
 
 
 def test_no_secrets_in_pages(client, env, monkeypatch):
