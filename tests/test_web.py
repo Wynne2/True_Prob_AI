@@ -1506,6 +1506,12 @@ def test_wide_tables_scroll_in_their_own_keyboard_reachable_box(client, env):
     db.spend(user["id"], "board", "2026-11-15")
     for page in (client.get("/app/explorer").text, client.get("/performance").text):
         assert re.search(r'<div class="table-scroll" role="region" aria-label="[^"]+" tabindex="0">\s*<table class="data', page)
+    db.set_preferences(user["id"], stats=["points"], teams=[], min_edge=None)
+    post(client, "/app/watch", player="Player 0")
+    overview = client.get("/app").text
+    assert 'aria-label="Today\'s shortlist"' in overview and 'aria-label="Watchlist lines today"' in overview
+    assert re.search(r'aria-label="Today\'s shortlist"[^>]*>\s*<table class="data', overview)
+    assert re.search(r'aria-label="Watchlist lines today"[^>]*>\s*<table class="data', overview)
 
 
 def test_repeated_row_links_name_the_line_they_open(client, env):
