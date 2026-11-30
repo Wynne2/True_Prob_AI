@@ -939,11 +939,16 @@ def _filter_rows(rows: list[dict], q, watched: set[str] | None = None) -> list[d
         lo, hi = int(q.get("min_odds") or -100000), int(q.get("max_odds") or 100000)
     except ValueError:
         lo, hi = -100000, 100000
+    try:
+        min_edge = float(q["min_edge"]) / 100.0 if q.get("min_edge") not in (None, "") else None
+    except (TypeError, ValueError):
+        min_edge = None
     watched = watched or set()
     out = [r for r in rows if (not text or text in r["player"].lower() or text in r["team"].lower())
            and (not prop or r["prop"] == prop) and lo <= r["odds"] <= hi
            and (q.get("backed") != "1" or (r["model_agrees"] and r["weight"] > 0))
-           and (q.get("watch") != "1" or r["player"].lower() in watched)]
+           and (q.get("watch") != "1" or r["player"].lower() in watched)
+           and (min_edge is None or float(r.get("edge") or 0) >= min_edge)]
     key = {"edge": lambda r: -r["edge"], "player": lambda r: (r["player"], r["prop"], r["line"]),
            "price": lambda r: r["odds"]}.get(sort, lambda r: -r["edge"])
     return sorted(out, key=key)
@@ -962,6 +967,7 @@ async def explorer(request: Request):
     params = dict(request.query_params)
     if not unlocked:  # gap size and model backing are what customers pay for: no sorting or filtering by them
         params.pop("backed", None)
+        params.pop("min_edge", None)
         if params.get("sort", "edge") == "edge":
             params["sort"] = "player"
     if not watched:  # do not keep a watchlist filter that would empty the board for no reason
@@ -972,7 +978,7 @@ async def explorer(request: Request):
     except (KeyError, ValueError):
         pass
     rows = _filter_rows((board or {}).get("rows", []), params, watched=watched)
-    filtered = any(params.get(k) for k in ("q", "prop", "min_odds", "max_odds", "backed", "watch", "view"))
+    filtered = any(params.get(k) for k in ("q", "prop", "min_odds", "max_odds", "min_edge", "backed", "watch", "view"))
     mine = {r["ref"].split(":", 1)[1] for r in db.query(
         "SELECT ref FROM unlocks WHERE user_id=? AND kind='prop' AND ref LIKE ?", (user["id"], f"{slate}:%"))}
     # Line links carry this so "Back to the explorer" restores the same shortlist.
@@ -994,6 +1000,8 @@ def _prefs_query(prefs: dict) -> str:
         parts.append(("prop", prefs["stats"][0]))
     if prefs.get("teams"):
         parts.append(("q", " ".join(prefs["teams"][:5])))
+    if prefs.get("min_edge") is not None:
+        parts.append(("min_edge", f"{float(prefs['min_edge']):g}"))
     if not parts:
         return ""
     return urlencode(parts)

@@ -1396,6 +1396,8 @@ def test_research_preferences_feed_the_overview_shortlist(client, env):
     assert [r["player"] for r in webapp._shortlist_rows(rows, {"stats": ["points"], "teams": ["ATL"], "min_edge": 2})] == ["A"]
     assert webapp._shortlist_rows(rows, {"stats": [], "teams": [], "min_edge": None}) == []
     assert webapp._prefs_query({"stats": ["points"], "teams": ["ATL", "BOS"]}) == "prop=points&q=ATL+BOS"
+    assert webapp._prefs_query({"stats": ["points"], "teams": ["ATL", "BOS"], "min_edge": 2.0}) == "prop=points&q=ATL+BOS&min_edge=2"
+    assert webapp._prefs_query({"stats": [], "teams": [], "min_edge": 1.5}) == "min_edge=1.5"
 
     user = register(client)
     page = client.get("/app/account").text
@@ -1430,10 +1432,16 @@ def test_research_preferences_feed_the_overview_shortlist(client, env):
     assert export["preferences"]["stats"] == ["points"] and export["preferences"]["teams"] == ["ATL", "BOS"]
     explorer = client.get("/app/explorer").text
     assert "Apply my research preferences" in explorer
-    assert 'href="/app/explorer?prop=points&amp;q=ATL+BOS"' in explorer or 'href="/app/explorer?prop=points&q=ATL+BOS"' in explorer
+    assert "Open the board to apply the gap filter" in explorer
+    assert "min_edge=2" in explorer
     db.spend(user["id"], "board", "2026-11-15")
     unlocked = client.get("/app").text
     assert "+2.5" in unlocked and "Locked" not in unlocked.split("Today's shortlist")[1].split("Watchlist")[0]
+    # Gap filter is paid content: unlocked explorer honors min_edge from Apply preferences.
+    filtered = client.get("/app/explorer?prop=points&min_edge=2").text
+    assert "Short Player" in filtered and 'name="min_edge" value="2"' in filtered
+    thin = client.get("/app/explorer?prop=points&min_edge=3").text
+    assert "Short Player" not in thin and "No lines match these filters" in thin
 
 
 def test_no_secrets_in_pages(client, env, monkeypatch):
