@@ -6,7 +6,11 @@
 {% endblock %}
 {% block content %}
 <section class="page-head">
-  <p class="muted"><a href="/performance">All graded dates</a></p>
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/">Home</a><span aria-hidden="true"> / </span>
+    <a href="/performance">Performance</a><span aria-hidden="true"> / </span>
+    <span aria-current="page">{{ day.date }}</span>
+  </nav>
   <h1>{{ day.date }} board, graded</h1>
   <p class="lede">Every line saved before tip-off for this date, with the published probability next to what happened. Nothing is hand-picked. Losses and voids stay in the table.</p>
   {% if prev_date or next_date %}

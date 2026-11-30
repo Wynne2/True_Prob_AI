@@ -390,6 +390,9 @@ def test_performance_day_recap_lists_every_line_with_market_comparison(client, m
     assert 'href="/performance/2026-11-05"' in page and "Previous: 2026-11-05" in page
     assert "Next:" not in page  # newest graded night has no next
     assert "X of Y hit" not in page and "hit rate tonight" not in page.lower()
+    assert 'class="crumbs"' in page and 'aria-label="Breadcrumb"' in page
+    assert re.search(r'class="crumbs"[^>]*>.*Home.*Performance.*2026-11-06', page, re.S)
+    assert 'aria-current="page">Performance</a>' in page  # site nav marks Performance on day pages
     crumbs = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
     trail = next(json.loads(s) for s in crumbs if json.loads(s).get("@type") == "BreadcrumbList")
     names = [i["name"] for i in trail["itemListElement"]]
