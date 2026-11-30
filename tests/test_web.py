@@ -412,6 +412,8 @@ def test_a_missing_or_zero_return_is_not_coloured_as_a_gain_or_loss(client, env,
     for page in (client.get("/performance").text, client.get("/app").text):   # no flagged line, so no return
         assert 'class="num ">–<span class="visually-hidden"> no data</span></td>' in page
         assert 'class="num pos">–' not in page
+    # Overview "How recent boards graded" links each date into the public day recap.
+    assert 'href="/performance/2026-11-01"' in client.get("/app").text
 
 
 def test_empty_table_cells_name_the_missing_value_for_screen_readers(client, env, monkeypatch, tmp_path):
