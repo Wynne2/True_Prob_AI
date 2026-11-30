@@ -9,6 +9,9 @@
   <p class="muted"><a href="/performance">All graded dates</a></p>
   <h1>{{ day.date }} board, graded</h1>
   <p class="lede">Every line saved before tip-off for this date, with the published probability next to what happened. Nothing is hand-picked. Losses and voids stay in the table.</p>
+  {% if prev_date or next_date %}
+  <p class="muted day-nav">{% if prev_date %}<a href="/performance/{{ prev_date }}">Previous: {{ prev_date }}</a>{% endif %}{% if prev_date and next_date %} · {% endif %}{% if next_date %}<a href="/performance/{{ next_date }}">Next: {{ next_date }}</a>{% endif %}</p>
+  {% endif %}
 </section>
 
 <section class="band">

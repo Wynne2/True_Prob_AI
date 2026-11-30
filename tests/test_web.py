@@ -372,6 +372,7 @@ def test_performance_day_recap_lists_every_line_with_market_comparison(client, m
         {"player": "C", "prop": "rebounds over 8.5", "sportsbook": "polymarket", "model_probability": 0.5,
          "market_probability": 0.5, "actual": None, "result": "void"},
     ]
+    _graded(preds / "2026-11-05.graded.json", rows, decided=2, games=3)
     _graded(preds / "2026-11-06.graded.json", rows, decided=2, games=4)
     monkeypatch.setattr(db, "ROOT", tmp_path)
     assert client.get("/performance/nope").status_code == 404
@@ -386,11 +387,15 @@ def test_performance_day_recap_lists_every_line_with_market_comparison(client, m
     assert "B" in page and "loss" in page and "C" in page and "void" in page  # losses and voids kept
     assert "60.0%" in page and "55.0%" in page  # published and market for A
     assert 'href="/performance/2026-11-06.csv"' in page
+    assert 'href="/performance/2026-11-05"' in page and "Previous: 2026-11-05" in page
+    assert "Next:" not in page  # newest graded night has no next
     assert "X of Y hit" not in page and "hit rate tonight" not in page.lower()
     crumbs = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
     trail = next(json.loads(s) for s in crumbs if json.loads(s).get("@type") == "BreadcrumbList")
     names = [i["name"] for i in trail["itemListElement"]]
     assert names == ["Home", "Performance", "2026-11-06"]
+    earlier = client.get("/performance/2026-11-05").text
+    assert "Next: 2026-11-06" in earlier and "Previous:" not in earlier
     # CSV route still serves the download, not the HTML page.
     csv = client.get("/performance/2026-11-06.csv")
     assert csv.status_code == 200 and "text/csv" in csv.headers["content-type"]

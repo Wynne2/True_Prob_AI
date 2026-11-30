@@ -533,7 +533,11 @@ async def performance_day(request: Request):
     day = await run_in_threadpool(_graded_day, request.path_params["date"])
     if day is None:
         raise HTTPException(404)
+    dates = [d["date"] for d in (await run_in_threadpool(_performance))["dates"]]
+    idx = dates.index(day["date"]) if day["date"] in dates else -1
     return render(request, "performance_day.html", day=day,
+                  prev_date=dates[idx - 1] if idx > 0 else None,
+                  next_date=dates[idx + 1] if 0 <= idx < len(dates) - 1 else None,
                   breadcrumbs=breadcrumb_list(base_url(request),
                                              ("Performance", "/performance"),
                                              (day["date"], f"/performance/{day['date']}")))
