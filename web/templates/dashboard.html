@@ -61,7 +61,7 @@
   {% elif shortlist %}
     <p class="muted">{{ shortlist_total }} line{{ 's' if shortlist_total != 1 }} match your saved preferences. Research only; not a pick list.</p>
     <table class="data compact"><thead><tr><th scope="col">Line</th><th scope="col">Price</th><th scope="col">Gap</th><th scope="col"></th></tr></thead><tbody>
-      {% for r in shortlist %}<tr><td>{{ r.player }} {{ r.prop }} {{ r.side }} {{ '%g' % r.line }}<small>{{ r.team }} vs {{ r.opponent }}</small></td><td>{{ r.odds | american }} {{ r.venue }}</td><td class="num {{ r.edge | gap_tone }}">{{ r.edge | gap }}</td><td><a href="/app/prop/{{ r.id }}">View<span class="visually-hidden"> {{ r.player }} {{ r.prop }} {{ r.side }} {{ '%g' % r.line }}</span></a></td></tr>{% endfor %}
+      {% for r in shortlist %}{% set open = unlocked or r.id in mine %}<tr><td>{{ r.player }} {{ r.prop }} {{ r.side }} {{ '%g' % r.line }}<small>{{ r.team }} vs {{ r.opponent }}</small></td><td>{{ r.odds | american }} {{ r.venue }}</td><td class="num">{% if open %}<span class="{{ r.edge | gap_tone }}">{{ r.edge | gap }}</span>{% else %}<span class="muted">Locked</span>{% endif %}</td><td><a href="/app/prop/{{ r.id }}">View<span class="visually-hidden"> {{ r.player }} {{ r.prop }} {{ r.side }} {{ '%g' % r.line }}</span></a></td></tr>{% endfor %}
     </tbody></table>
     {% if shortlist_total > shortlist | length %}<p class="muted">Showing {{ shortlist | length }} of {{ shortlist_total }}. Tighten filters on <a href="/app/account#preferences">Account</a> or search in the <a href="/app/explorer">explorer</a>.</p>{% endif %}
   {% else %}

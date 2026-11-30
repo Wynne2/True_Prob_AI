@@ -1424,12 +1424,16 @@ def test_research_preferences_feed_the_overview_shortlist(client, env):
     }])
     overview = client.get("/app").text
     assert "Today's shortlist" in overview and "Short Player" in overview and "not a pick list" in overview
+    assert "Locked" in overview and "+2.5" not in overview  # gap stays paid until unlock
     assert "Other" not in overview or "assists" not in overview  # filtered out by stats+gap
     export = client.get("/app/account/data.json").json()
     assert export["preferences"]["stats"] == ["points"] and export["preferences"]["teams"] == ["ATL", "BOS"]
     explorer = client.get("/app/explorer").text
     assert "Apply my research preferences" in explorer
     assert 'href="/app/explorer?prop=points&amp;q=ATL+BOS"' in explorer or 'href="/app/explorer?prop=points&q=ATL+BOS"' in explorer
+    db.spend(user["id"], "board", "2026-11-15")
+    unlocked = client.get("/app").text
+    assert "+2.5" in unlocked and "Locked" not in unlocked.split("Today's shortlist")[1].split("Watchlist")[0]
 
 
 def test_no_secrets_in_pages(client, env, monkeypatch):

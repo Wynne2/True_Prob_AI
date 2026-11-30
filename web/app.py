@@ -910,6 +910,10 @@ async def dashboard(request: Request):
     if redirect:
         return redirect
     board, arb = jobs.load_board(), jobs.load_arb()
+    slate = jobs.today().isoformat()
+    unlocked = db.is_unlocked(user["id"], "board", slate)
+    mine = {r["ref"].split(":", 1)[1] for r in db.query(
+        "SELECT ref FROM unlocks WHERE user_id=? AND kind='prop' AND ref LIKE ?", (user["id"], f"{slate}:%"))}
     watch = db.query("SELECT * FROM watchlist WHERE user_id=? ORDER BY created_at DESC LIMIT ?", (user["id"], WATCH_LIMIT))
     watched = {w["key"] for w in watch}
     hits = [r for r in (board or {}).get("rows", []) if r["player"].lower() in watched]
@@ -922,6 +926,7 @@ async def dashboard(request: Request):
              ("Watch a player from any line's page", bool(watch), "/app/explorer")]
     return render(request, "dashboard.html", user=user, board=board, arb=arb, watch=watch, watch_hits=hits[:WATCH_SHOWN],
                   watch_total=len(hits), prefs=prefs, shortlist=shortlist[:WATCH_SHOWN], shortlist_total=len(shortlist),
+                  unlocked=unlocked, mine=mine,
                   steps=None if all(done for _, done, _ in steps) else steps,
                   history=db.history(user["id"], 8), perf_dates=perf["dates"][-3:],
                   runs=db.query("SELECT id, slate, status, created_at FROM advisor_runs WHERE user_id=? ORDER BY id DESC LIMIT 5", (user["id"],)),
