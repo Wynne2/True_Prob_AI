@@ -770,6 +770,9 @@ def test_idle_session_ends_after_a_week_without_activity(client, monkeypatch):
     from web import app as webapp
 
     register(client, verify=False)
+    account = client.get("/app/account").text
+    assert "Sessions end after 7 days without activity" in account
+    assert "up to 14 days" in account  # cookie max-age disclosed next to the idle rule
     clock = {"now": time.time()}
     monkeypatch.setattr(webapp.time, "time", lambda: clock["now"])
     assert client.get("/app").status_code == 200
