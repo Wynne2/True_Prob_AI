@@ -2037,14 +2037,21 @@ def test_shortlist_downloads_as_csv_with_gap_locked_until_unlock(client, env):
 
 
 def test_overview_says_when_watched_lines_are_cut_short(client, env):
-    register(client)
+    from web import db
+
+    user = register(client)
     rows = write_board(env)["rows"]
-    many = [dict(rows[0], id=f"q{i}", player="Busy Player", line=10.5 + i) for i in range(15)]
+    many = [dict(rows[0], id=f"q{i}", player="Busy Player", line=10.5 + i, edge=0.02) for i in range(15)]
     write_board(env, many)
     post(client, "/app/watch", player="Busy Player")
     page = client.get("/app").text
     assert page.count('href="/app/prop/q') == 12
     assert "Showing 12 of 15 lines for your players." in page and 'the <a href="/app/explorer">explorer</a>' in page
+    watch_block = page.split('aria-label="Watchlist lines today"')[1].split("Recent activity")[0]
+    assert ">Gap<" in watch_block and "Locked" in watch_block and "+2.0" not in watch_block  # gap is paid
+    db.spend(user["id"], "board", "2026-11-15")
+    opened = client.get("/app").text.split('aria-label="Watchlist lines today"')[1].split("Recent activity")[0]
+    assert "+2.0" in opened and "Locked" not in opened
     write_board(env, many[:12])
     assert "Showing 12 of" not in client.get("/app").text
 

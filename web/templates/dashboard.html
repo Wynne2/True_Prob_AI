@@ -83,8 +83,8 @@
         <form method="post" action="/app/watch" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="player" value="{{ w.label }}"><input type="hidden" name="remove" value="1"><button class="link">Remove<span class="visually-hidden"> {{ w.label }} from your watchlist</span></button></form></li>{% endfor %}</ul>
       {% if watch_hits %}
       <div class="table-scroll" role="region" aria-label="Watchlist lines today" tabindex="0">
-      <table class="data compact"><thead><tr><th scope="col">Line</th><th scope="col">Price</th><th scope="col"></th></tr></thead><tbody>
-        {% for r in watch_hits %}<tr><td>{{ r.player }} {{ r.prop }} {{ r.side }} {{ '%g' % r.line }}</td><td>{{ r.odds | american }} {{ r.venue }}</td><td><a href="/app/prop/{{ r.id }}">View<span class="visually-hidden"> {{ r.player }} {{ r.prop }} {{ r.side }} {{ '%g' % r.line }}</span></a></td></tr>{% endfor %}
+      <table class="data compact"><thead><tr><th scope="col">Line</th><th scope="col">Price</th><th scope="col">Gap</th><th scope="col"></th></tr></thead><tbody>
+        {% for r in watch_hits %}{% set open = unlocked or r.id in mine %}<tr><td>{{ r.player }} {{ r.prop }} {{ r.side }} {{ '%g' % r.line }}</td><td>{{ r.odds | american }} {{ r.venue }}</td><td class="num">{% if open %}<span class="{{ r.edge | gap_tone }}">{{ r.edge | gap }}</span>{% else %}<span class="muted">Locked</span>{% endif %}</td><td><a href="/app/prop/{{ r.id }}">View<span class="visually-hidden"> {{ r.player }} {{ r.prop }} {{ r.side }} {{ '%g' % r.line }}</span></a></td></tr>{% endfor %}
       </tbody></table>
       </div>
       {% if watch_total > watch_hits | length %}<p class="muted">Showing {{ watch_hits | length }} of {{ watch_total }} lines for your players. Search a player's name in the <a href="/app/explorer">explorer</a> to see all of theirs.</p>{% endif %}
