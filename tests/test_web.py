@@ -1997,6 +1997,44 @@ def test_watchlist_downloads_as_csv_of_player_names(client, env):
     assert client.get("/app/watchlist.csv", headers={"If-None-Match": r.headers["etag"]}).status_code == 200  # changed
 
 
+def test_shortlist_downloads_as_csv_with_gap_locked_until_unlock(client, env):
+    # Competitors (OpenSlate, Box Score Ave) offer CSV research exports; gaps stay paid content.
+    import csv as _csv
+    from web import db
+
+    assert client.get("/app/shortlist.csv", follow_redirects=False).status_code == 303
+    user = register(client)
+    write_board(env, rows=[{
+        "id": "p0", "player": "Short Player", "team": "ATL", "opponent": "WAS", "game_id": "g1", "prop": "points",
+        "side": "over", "line": 20.5, "odds": -110, "venue": "Kalshi", "implied": 0.5, "market": 0.48,
+        "market_lo": 0.47, "market_hi": 0.49, "venues": 2, "model_own": 0.5, "blended": 0.48, "weight": 0.0,
+        "method": "market_blend", "edge": 0.025, "ev_per_100": 0.0, "confidence": "low", "projection": 21.0,
+        "minutes": 30.0, "model_agrees": True, "warnings": [], "notes": "",
+        "defense_rank": None, "defense_stat_rank": None, "recent_minutes": None, "opponent_pace": None,
+    }, {
+        "id": "p1", "player": "=CMD", "team": "ATL", "opponent": "WAS", "game_id": "g1", "prop": "points",
+        "side": "under", "line": 19.5, "odds": 100, "venue": "Kalshi", "implied": 0.5, "market": 0.5,
+        "market_lo": 0.5, "market_hi": 0.5, "venues": 1, "model_own": 0.5, "blended": 0.5, "weight": 0.0,
+        "method": "market_blend", "edge": 0.03, "ev_per_100": 0.0, "confidence": "low", "projection": 19.0,
+        "minutes": 28.0, "model_agrees": True, "warnings": [], "notes": "",
+        "defense_rank": None, "defense_stat_rank": None, "recent_minutes": None, "opponent_pace": None,
+    }])
+    db.set_preferences(user["id"], stats=["points"], teams=["ATL"], min_edge=2.0)
+    assert 'href="/app/shortlist.csv"' in client.get("/app").text
+    locked = client.get("/app/shortlist.csv")
+    assert locked.status_code == 200 and locked.content.startswith(b"\xef\xbb\xbf")
+    rows = list(_csv.DictReader(locked.text.lstrip("\ufeff").splitlines()))
+    by_player = {r["Player"]: r for r in rows}
+    assert by_player["Short Player"]["Gap (points)"] == "Locked"
+    assert by_player["'=CMD"]["Gap (points)"] == "Locked" and by_player["'=CMD"]["Odds"] == "100"
+    assert client.get("/app/shortlist.csv", headers={"If-None-Match": locked.headers["etag"]}).status_code == 304
+    db.spend(user["id"], "board", "2026-11-15")
+    opened = client.get("/app/shortlist.csv")
+    opened_rows = list(_csv.DictReader(opened.text.lstrip("\ufeff").splitlines()))
+    assert {r["Gap (points)"] for r in opened_rows} == {"+2.5", "+3.0"}
+    assert "true-prob-ai-shortlist.csv" in opened.headers["content-disposition"]
+
+
 def test_overview_says_when_watched_lines_are_cut_short(client, env):
     register(client)
     rows = write_board(env)["rows"]

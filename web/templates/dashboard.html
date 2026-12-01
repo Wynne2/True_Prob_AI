@@ -61,7 +61,8 @@
   {% elif shortlist %}
     {% set shortlist_explorer = '/app/explorer' ~ ('?' ~ prefs_query if prefs_query else '') %}
     <p class="muted">{{ shortlist_total }} line{{ 's' if shortlist_total != 1 }} match your saved preferences. Research only; not a pick list.
-      <a href="{{ shortlist_explorer }}">Open matching lines in the explorer</a>.</p>
+      <a href="{{ shortlist_explorer }}">Open matching lines in the explorer</a>.
+      <a href="/app/shortlist.csv" download>Download shortlist (CSV)</a>.</p>
     <div class="table-scroll" role="region" aria-label="Today's shortlist" tabindex="0">
     <table class="data compact"><thead><tr><th scope="col">Line</th><th scope="col">Price</th><th scope="col">Gap</th><th scope="col"></th></tr></thead><tbody>
       {% for r in shortlist %}{% set open = unlocked or r.id in mine %}<tr><td>{{ r.player }} {{ r.prop }} {{ r.side }} {{ '%g' % r.line }}<small>{{ r.team }} vs {{ r.opponent }}</small></td><td>{{ r.odds | american }} {{ r.venue }}</td><td class="num">{% if open %}<span class="{{ r.edge | gap_tone }}">{{ r.edge | gap }}</span>{% else %}<span class="muted">Locked</span>{% endif %}</td><td><a href="/app/prop/{{ r.id }}?from={{ shortlist_explorer | urlquote }}">View<span class="visually-hidden"> {{ r.player }} {{ r.prop }} {{ r.side }} {{ '%g' % r.line }}</span></a></td></tr>{% endfor %}

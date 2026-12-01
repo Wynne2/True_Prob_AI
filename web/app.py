@@ -1314,6 +1314,37 @@ async def watchlist_csv(request: Request):
     return _account_csv_response(request, out.getvalue(), "true-prob-ai-watchlist.csv")
 
 
+async def shortlist_csv(request: Request):
+    """Today's preference-matched lines for offline research. Gap stays Locked until the board or line is opened."""
+    user, redirect = need_user(request)
+    if redirect:
+        return redirect
+    board = jobs.load_board()
+    prefs = db.get_preferences(user["id"])
+    rows = _shortlist_rows((board or {}).get("rows", []), prefs)
+    slate = jobs.today().isoformat()
+    unlocked = db.is_unlocked(user["id"], "board", slate)
+    mine = {r["ref"].split(":", 1)[1] for r in db.query(
+        "SELECT ref FROM unlocks WHERE user_id=? AND kind='prop' AND ref LIKE ?", (user["id"], f"{slate}:%"))}
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(["Player", "Team", "Opponent", "Market", "Side", "Line", "Odds", "Venue", "Gap (points)"])
+    for r in rows:
+        open_ = unlocked or r.get("id") in mine
+        writer.writerow([
+            csv_cell(str(r.get("player") or "")),
+            csv_cell(str(r.get("team") or "")),
+            csv_cell(str(r.get("opponent") or "")),
+            csv_cell(str(r.get("prop") or "")),
+            csv_cell(str(r.get("side") or "")),
+            r.get("line"),
+            r.get("odds"),
+            csv_cell(str(r.get("venue") or "")),
+            gap(r.get("edge")) if open_ else "Locked",
+        ])
+    return _account_csv_response(request, out.getvalue(), "true-prob-ai-shortlist.csv")
+
+
 def iso(ts) -> str | None:
     return None if ts is None else time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(float(ts)))
 
@@ -1615,7 +1646,7 @@ routes = [
     P("/app/account", account), P("/app/account/password", change_password, ("POST",)),
     P("/app/account/sessions", sign_out_others, ("POST",)), P("/app/account/history.csv", history_csv),
     P("/app/account/preferences", save_preferences, ("POST",)),
-    P("/app/watchlist.csv", watchlist_csv),
+    P("/app/watchlist.csv", watchlist_csv), P("/app/shortlist.csv", shortlist_csv),
     P("/app/account/data.json", data_export),
     P("/app/account/delete", delete_account, ("POST",)),
     P("/billing/checkout", checkout, ("POST",)), P("/billing/portal", portal, ("POST",)),
