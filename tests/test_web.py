@@ -244,6 +244,9 @@ def test_public_pages_publish_breadcrumb_json_ld(client):
 
     assert crumbs("/pricing") == [("Home", "http://testserver/"), ("Pricing", "http://testserver/pricing")]
     assert crumbs("/performance") == [("Home", "http://testserver/"), ("Performance", "http://testserver/performance")]
+    perf = client.get("/performance").text
+    assert 'class="crumbs"' in perf and 'aria-label="Breadcrumb"' in perf
+    assert re.search(r'class="crumbs"[^>]*>.*Home.*aria-current="page">Performance', perf, re.S)
     for slug, page in content.LEGAL.items():
         assert crumbs(f"/legal/{slug}") == [
             ("Home", "http://testserver/"),
