@@ -141,10 +141,15 @@ def test_landing_and_explorer_share_the_positioning_line(client, env):
     assert line in home and "1-800-GAMBLER" in home and "21+" in home
     assert "class=\"positioning\"" in home
     assert "Public graded recaps" in home and "Watchlists and shortlists" in home
+    assert "download that shortlist as CSV" in home
+    assert "Filter a day by win, loss or void" in home
     assert "we do the math, you make the call" in dict(content.FAQ)["Is this betting or investment advice?"].lower()
-    assert "line-by-line recap" in dict(content.FAQ)["Does it beat the market?"]
+    beat = dict(content.FAQ)["Does it beat the market?"]
+    assert "line-by-line recap" in beat and "narrow a day's table by win, loss or void" in beat
+    assert "CSV still include every line" in beat
     low = home.lower()
     assert "can't lose" not in low and "sure thing" not in low and "beat the books" not in low
+    assert "x of y hit" not in low
     register(client)
     write_board(env)
     page = client.get("/app/explorer").text

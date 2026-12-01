@@ -36,7 +36,8 @@ FAQ = [
      "We do not claim that, and our published results do not show it. On the lines we have graded so far, the "
      "no-vig market consensus has been at least as accurate as our own model, so the model's fitted weight is "
      "currently zero for most markets and the probability you see is the market consensus. The Performance page "
-     "shows every graded date, including the losing ones, and each date opens a full line-by-line recap."),
+     "shows every graded date, including the losing ones, and each date opens a full line-by-line recap. You can "
+     "narrow a day's table by win, loss or void for research; the day's totals and CSV still include every line."),
     ("Is this betting or investment advice?",
      "No. True Prob AI is a research and information tool: we do the math, you make the call. It does not take "
      "bets, hold funds, place trades or tell you what to do with your money. Any decision you make is yours."),
