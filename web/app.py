@@ -940,6 +940,8 @@ async def dashboard(request: Request):
 
 def _filter_rows(rows: list[dict], q, watched: set[str] | None = None) -> list[dict]:
     text, prop, sort = (q.get("q") or "").strip().lower(), q.get("prop") or "", q.get("sort") or "edge"
+    # Space-separated tokens: any token may match player or team so "ATL BOS" from Apply preferences works.
+    tokens = [t for t in text.split() if t]
     try:
         lo, hi = int(q.get("min_odds") or -100000), int(q.get("max_odds") or 100000)
     except ValueError:
@@ -949,7 +951,14 @@ def _filter_rows(rows: list[dict], q, watched: set[str] | None = None) -> list[d
     except (TypeError, ValueError):
         min_edge = None
     watched = watched or set()
-    out = [r for r in rows if (not text or text in r["player"].lower() or text in r["team"].lower())
+
+    def _text_hit(r: dict) -> bool:
+        if not tokens:
+            return True
+        hay = f"{r.get('player') or ''} {r.get('team') or ''}".lower()
+        return any(t in hay for t in tokens)
+
+    out = [r for r in rows if _text_hit(r)
            and (not prop or r["prop"] == prop) and lo <= r["odds"] <= hi
            and (q.get("backed") != "1" or (r["model_agrees"] and r["weight"] > 0))
            and (q.get("watch") != "1" or r["player"].lower() in watched)

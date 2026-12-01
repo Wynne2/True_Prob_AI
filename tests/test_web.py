@@ -1622,6 +1622,31 @@ def test_explorer_can_group_lines_by_team_for_research(client, env):
     assert "Player 0" in client.get("/app/explorer?view=team").text
 
 
+def test_explorer_search_matches_any_space_separated_team_or_player_token(client, env):
+    # Apply preferences puts several teams in q (ATL+BOS); a single substring miss left those boards empty.
+    from web import app as webapp
+
+    rows = [
+        {"player": "A", "team": "ATL", "prop": "points", "odds": -110, "edge": 0.02, "model_agrees": True, "weight": 0},
+        {"player": "B", "team": "BOS", "prop": "points", "odds": -110, "edge": 0.01, "model_agrees": True, "weight": 0},
+        {"player": "C", "team": "NYK", "prop": "points", "odds": -110, "edge": 0.0, "model_agrees": True, "weight": 0},
+    ]
+    assert [r["player"] for r in webapp._filter_rows(rows, {"q": "ATL BOS"})] == ["A", "B"]
+    assert [r["player"] for r in webapp._filter_rows(rows, {"q": "bos"})] == ["B"]
+    register(client)
+    write_board(env, rows=[{
+        "id": f"p{i}", "player": name, "team": team, "opponent": "WAS", "game_id": f"g{i}", "prop": "points",
+        "side": "over", "line": 20.5, "odds": -110, "venue": "Kalshi", "implied": 0.5, "market": 0.5,
+        "market_lo": 0.5, "market_hi": 0.5, "venues": 1, "model_own": 0.5, "blended": 0.5, "weight": 0.0,
+        "method": "market_blend", "edge": 0.0, "ev_per_100": 0.0, "confidence": "low", "projection": 21.0,
+        "minutes": 30.0, "model_agrees": True, "warnings": [], "notes": "",
+        "defense_rank": None, "defense_stat_rank": None, "recent_minutes": None, "opponent_pace": None,
+    } for i, (name, team) in enumerate((("Hawk", "ATL"), ("Celtic", "BOS"), ("Knick", "NYK")))])
+    page = client.get("/app/explorer?q=ATL+BOS").text
+    assert "Hawk" in page and "Celtic" in page and "Knick" not in page
+    assert "2 of 3 lines match." in page
+
+
 def test_explorer_can_filter_to_the_customers_watchlist(client, env):
     # Reddit prop-tool users lean on filters to cut noise; watchlist is the shortlist they already built.
     register(client)
