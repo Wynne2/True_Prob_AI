@@ -1620,7 +1620,8 @@ def test_explorer_can_group_lines_by_team_for_research(client, env):
     assert 'name="view" value="team"' in page and 'checked' in page
     assert "Grouped by team for research" in page and "not a pick list" in page
     assert 'id="team-1"' in page and ">ATL<" in page and ">BOS<" in page
-    assert "X of Y" not in page and "of Y hit" not in page
+    assert 'aria-label="Teams on this slate"' in page and 'href="#team-1"' in page and 'href="#team-2"' in page
+    assert "Jump to a team" in page and "X of Y" not in page and "of Y hit" not in page
     db.spend(db.get_user(email="ann@example.com")["id"], "board", "2026-11-15")
     assert "Player 0" in client.get("/app/explorer?view=team").text
 

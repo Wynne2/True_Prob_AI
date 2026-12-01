@@ -159,6 +159,10 @@ table.costs { border-collapse: collapse; width: 100%; max-width: 760px; margin-b
 .team-block { margin-bottom: 1.25rem; }
 .team-head { font-size: 1.15rem; margin: 0 0 .5rem; display: flex; flex-wrap: wrap; gap: .4rem 0.75rem; align-items: baseline; }
 .team-head .muted { font: 400 .9rem/1.4 var(--body); }
+.team-jump { margin: 0 0 1rem; }
+.team-jump p { margin: 0 0 .35rem; }
+.team-jump ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .35rem 1rem; }
+.team-jump a { text-underline-offset: .15em; }
 .prefs-form fieldset { border: 1px solid var(--line); border-radius: var(--r-sm); padding: .75rem 1rem; margin: 0; }
 .prefs-form legend { padding: 0 .35rem; font-weight: 500; font-size: .92rem; }
 .pref-checks { display: flex; flex-wrap: wrap; gap: .35rem 1rem; }

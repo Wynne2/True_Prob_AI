@@ -53,6 +53,10 @@
   {% if not rows %}
   <section class="panel empty"><h2>No lines match these filters</h2><p>Today's board has {{ board.rows | length }} lines. Widen the odds range or pick another market, or <a href="/app/explorer">clear the filters</a>.</p></section>
   {% elif team_groups %}
+  <nav class="team-jump" aria-label="Teams on this slate">
+    <p class="muted">Jump to a team:</p>
+    <ul>{% for team, group in team_groups %}<li><a href="#team-{{ loop.index }}">{{ team }}<span class="visually-hidden">, {{ group | length }} line{{ 's' if group | length != 1 }}</span></a></li>{% endfor %}</ul>
+  </nav>
   {% for team, group in team_groups %}
   <section class="team-block" aria-labelledby="team-{{ loop.index }}">
     <h2 id="team-{{ loop.index }}" class="team-head">{{ team }}<span class="muted"> vs {{ group[0].opponent if group else '' }} · {{ group | length }} line{{ 's' if group | length != 1 }}</span></h2>
