@@ -535,7 +535,12 @@ async def performance_day(request: Request):
         raise HTTPException(404)
     dates = [d["date"] for d in (await run_in_threadpool(_performance))["dates"]]
     idx = dates.index(day["date"]) if day["date"] in dates else -1
-    return render(request, "performance_day.html", day=day,
+    # Research filter only: never drop rows from the day totals or CSV; table view can narrow by result.
+    result_filter = str(request.query_params.get("result") or "").lower()
+    if result_filter not in ("win", "loss", "void"):
+        result_filter = ""
+    shown = day["rows"] if not result_filter else [r for r in day["rows"] if (r.get("result") or "").lower() == result_filter]
+    return render(request, "performance_day.html", day=day, shown_rows=shown, result_filter=result_filter,
                   prev_date=dates[idx - 1] if idx > 0 else None,
                   next_date=dates[idx + 1] if 0 <= idx < len(dates) - 1 else None,
                   breadcrumbs=breadcrumb_list(base_url(request),

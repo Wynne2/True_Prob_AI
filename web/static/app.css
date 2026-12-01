@@ -163,6 +163,8 @@ table.costs { border-collapse: collapse; width: 100%; max-width: 760px; margin-b
 .team-jump p { margin: 0 0 .35rem; }
 .team-jump ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .35rem 1rem; }
 .team-jump a { text-underline-offset: .15em; }
+.result-filter { display: flex; flex-wrap: wrap; gap: .35rem 1rem; align-items: baseline; margin: 0 0 1rem; }
+.result-filter a[aria-current="page"] { color: var(--text); font-weight: 600; text-decoration: none; }
 .prefs-form fieldset { border: 1px solid var(--line); border-radius: var(--r-sm); padding: .75rem 1rem; margin: 0; }
 .prefs-form legend { padding: 0 .35rem; font-weight: 500; font-size: .92rem; }
 .pref-checks { display: flex; flex-wrap: wrap; gap: .35rem 1rem; }

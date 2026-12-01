@@ -387,6 +387,14 @@ def test_performance_day_recap_lists_every_line_with_market_comparison(client, m
     assert "B" in page and "loss" in page and "C" in page and "void" in page  # losses and voids kept
     assert "60.0%" in page and "55.0%" in page  # published and market for A
     assert 'href="/performance/2026-11-06.csv"' in page
+    assert 'aria-label="Filter graded lines by result"' in page
+    assert 'href="/performance/2026-11-06?result=loss"' in page
+    loss_only = client.get("/performance/2026-11-06?result=loss").text
+    assert "B" in loss_only and "assists under 5.5" in loss_only
+    assert "points over 20.5" not in loss_only and "rebounds over 8.5" not in loss_only
+    assert "Showing 1 of 3 rows (result: loss)" in loss_only
+    assert "How the day compared with the market" in loss_only  # day totals stay complete
+    assert 'aria-current="page">Loss</a>' in loss_only
     assert 'href="/performance/2026-11-05"' in page and "Previous: 2026-11-05" in page
     assert "Next:" not in page  # newest graded night has no next
     assert "X of Y hit" not in page and "hit rate tonight" not in page.lower()

@@ -32,7 +32,14 @@
 
 <section class="band">
   <h2>Every graded line</h2>
-  <p class="muted">Pre-game probability is what the board published. Market is the no-vig consensus when it was recorded. Actual is the box-score number; result is win, loss or void at the listed line.</p>
+  <p class="muted">Pre-game probability is what the board published. Market is the no-vig consensus when it was recorded. Actual is the box-score number; result is win, loss or void at the listed line. Day totals above always cover every line; this table can narrow by result for research.</p>
+  <p class="result-filter" role="navigation" aria-label="Filter graded lines by result">
+    Show:
+    <a href="/performance/{{ day.date }}" {% if not result_filter %}aria-current="page"{% endif %}>All</a>
+    <a href="/performance/{{ day.date }}?result=win" {% if result_filter == 'win' %}aria-current="page"{% endif %}>Win</a>
+    <a href="/performance/{{ day.date }}?result=loss" {% if result_filter == 'loss' %}aria-current="page"{% endif %}>Loss</a>
+    <a href="/performance/{{ day.date }}?result=void" {% if result_filter == 'void' %}aria-current="page"{% endif %}>Void</a>
+  </p>
   <div class="table-scroll" role="region" aria-label="Graded lines for {{ day.date }}" tabindex="0">
   <table class="data">
     <thead>
@@ -46,7 +53,7 @@
       </tr>
     </thead>
     <tbody>
-    {% for r in day.rows %}
+    {% for r in shown_rows %}
       <tr>
         <th scope="row">{{ r.player }}<small>{{ r.prop }}</small></th>
         <td>{{ r.sportsbook or NO_DATA }}</td>
@@ -55,10 +62,12 @@
         <td class="num">{% if r.actual is none %}{{ NO_DATA }}{% else %}{{ '%g' % r.actual }}{% endif %}</td>
         <td>{{ r.result or NO_DATA }}</td>
       </tr>
+    {% else %}
+      <tr><td colspan="6">No lines with that result on this date.</td></tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
-  <p class="muted">{{ '{:,}'.format(day.rows | length) }} rows. Research only. <a href="/legal/risk">Risk disclosure</a>.</p>
+  <p class="muted">{% if result_filter %}Showing {{ '{:,}'.format(shown_rows | length) }} of {{ '{:,}'.format(day.rows | length) }} rows (result: {{ result_filter }}).{% else %}{{ '{:,}'.format(day.rows | length) }} rows.{% endif %} Research only. <a href="/legal/risk">Risk disclosure</a>.</p>
 </section>
 {% endblock %}
