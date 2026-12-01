@@ -929,8 +929,10 @@ async def dashboard(request: Request):
               "/app/explorer"),
              ("Watch a player from any line's page", bool(watch), "/app/explorer"),
              ("Save research preferences", bool(prefs.get("updated_at")), "/app/account#preferences")]
+    prefs_query = _prefs_query(prefs)
     return render(request, "dashboard.html", user=user, board=board, arb=arb, watch=watch, watch_hits=hits[:WATCH_SHOWN],
-                  watch_total=len(hits), prefs=prefs, shortlist=shortlist[:WATCH_SHOWN], shortlist_total=len(shortlist),
+                  watch_total=len(hits), prefs=prefs, prefs_query=prefs_query,
+                  shortlist=shortlist[:WATCH_SHOWN], shortlist_total=len(shortlist),
                   unlocked=unlocked, mine=mine,
                   steps=None if all(done for _, done, _ in steps) else steps,
                   history=db.history(user["id"], 8), perf_dates=perf["dates"][-3:],

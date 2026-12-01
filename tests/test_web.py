@@ -1454,6 +1454,9 @@ def test_research_preferences_feed_the_overview_shortlist(client, env):
     }])
     overview = client.get("/app").text
     assert "Today's shortlist" in overview and "Short Player" in overview and "not a pick list" in overview
+    assert "Open matching lines in the explorer" in overview
+    assert 'href="/app/explorer?prop=points&amp;q=ATL+BOS&amp;min_edge=2"' in overview
+    assert 'href="/app/prop/p0?from=' in overview and "prop%3Dpoints" in overview  # View restores the shortlist
     assert "Locked" in overview and "+2.5" not in overview  # gap stays paid until unlock
     assert "Other" not in overview or "assists" not in overview  # filtered out by stats+gap
     export = client.get("/app/account/data.json").json()
