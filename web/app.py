@@ -981,6 +981,7 @@ async def explorer(request: Request):
         return redirect
     job = jobs.ensure_board() if user["verified_at"] else jobs.status("board")
     board = jobs.load_board()
+    has_lines = jobs.has_priced_lines(board)
     slate = jobs.today().isoformat()
     unlocked = db.is_unlocked(user["id"], "board", slate)
     watch = db.query("SELECT * FROM watchlist WHERE user_id=? ORDER BY created_at DESC LIMIT ?", (user["id"], WATCH_LIMIT))
@@ -998,7 +999,7 @@ async def explorer(request: Request):
             params["min_odds"], params["max_odds"] = params["max_odds"], params["min_odds"]
     except (KeyError, ValueError):
         pass
-    rows = _filter_rows((board or {}).get("rows", []), params, watched=watched)
+    rows = _filter_rows((board or {}).get("rows", []), params, watched=watched) if has_lines else []
     filtered = any(params.get(k) for k in ("q", "prop", "min_odds", "max_odds", "min_edge", "backed", "watch", "view"))
     mine = {r["ref"].split(":", 1)[1] for r in db.query(
         "SELECT ref FROM unlocks WHERE user_id=? AND kind='prop' AND ref LIKE ?", (user["id"], f"{slate}:%"))}
@@ -1008,7 +1009,8 @@ async def explorer(request: Request):
         explorer_here = f"/app/explorer?{request.url.query}"
     team_groups = _team_groups(rows[:400]) if params.get("view") == "team" else None
     prefs = db.get_preferences(user["id"])
-    return render(request, "explorer.html", user=user, board=board, job=job, slate=slate, unlocked=unlocked, rows=rows[:400],
+    return render(request, "explorer.html", user=user, board=board, has_lines=has_lines, job=job, slate=slate,
+                  unlocked=unlocked, rows=rows[:400],
                   total=len(rows), mine=mine, q=params, filtered=filtered, explorer_here=explorer_here, watch=watch,
                   team_groups=team_groups, prefs=prefs, prefs_query=_prefs_query(prefs),
                   props=sorted({r["prop"] for r in (board or {}).get("rows", [])}))

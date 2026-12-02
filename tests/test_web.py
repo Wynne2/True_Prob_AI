@@ -988,6 +988,18 @@ def test_empty_board_unlock_never_charges_credits(client, env):
     assert not db.is_unlocked(user["id"], "board", "2026-11-15")
     empty_rows = client.get("/app/explorer").text
     assert "No lines posted yet for this slate" in empty_rows and "Nothing was charged" in empty_rows
+    assert "Open board for" not in empty_rows
+
+
+def test_explorer_empty_slate_hides_unlock_offer(client, env):
+    """A 0-line board file must show the empty state, never an unlock button."""
+    register(client)
+    write_board(env, rows=[])
+    page = client.get("/app/explorer").text
+    assert "No lines posted yet for this slate" in page
+    assert "Open board for" not in page
+    assert 'action="/app/explorer/unlock"' not in page
+    assert "Nothing is charged" in page or "nothing is charged" in page
 
 
 def test_opened_line_shows_why_matchup_panel_from_board_context(client, env):

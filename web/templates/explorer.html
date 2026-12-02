@@ -1,20 +1,20 @@
 {% extends "app.html" %}
 {% from "_macros.html" import rail, rail_key, afford %}
 {% block title %}Probability explorer: True Prob AI{% endblock %}
-{% block head %}{% if job.running and not board %}<meta http-equiv="refresh" content="15">{% endif %}{% endblock %}
+{% block head %}{% if job.running and not has_lines %}<meta http-equiv="refresh" content="15">{% endif %}{% endblock %}
 {% block content %}
 <header class="work-head">
   <h1>Probability explorer</h1>
   <p class="positioning">We do the math. You make the call.</p>
-  {% if board %}<p class="muted">{{ board.slate }}: {{ board.rows | length }} lines, {{ board.pregame_games }} pregame games, read {{ board.scanned_at | ago }}{% if job.running %}; refreshing now{% endif %}.</p>{% endif %}
+  {% if has_lines %}<p class="muted">{{ board.slate }}: {{ board.rows | length }} lines, {{ board.pregame_games }} pregame games, read {{ board.scanned_at | ago }}{% if job.running %}; refreshing now{% endif %}.</p>{% endif %}
 </header>
 
-{% if not board %}
+{% if not has_lines %}
   <section class="panel empty">
-    {% if job.running %}<h2>Scanning today's slate</h2><p>Pulling prices from every venue and pricing each line. This takes a few minutes; the page refreshes itself.</p>
+    {% if job.running %}<h2>Scanning today's slate</h2><p>Pulling prices from every venue and pricing each line. This takes a few minutes; the page refreshes itself. Nothing is charged until lines are posted.</p>
     {% elif job.error %}<h2>The scan did not finish</h2><p>{{ job.error }}</p><p>Reload to try again. Nothing was charged.</p>
-    {% elif not user.verified_at %}<h2>Confirm your email to start</h2><p>The first scan of the day starts once your email is confirmed.</p>
-    {% else %}<h2>No lines yet</h2><p>No pregame games have prices right now. Lines usually appear the morning of game day.</p>{% endif %}
+    {% elif not user.verified_at %}<h2>Confirm your email to start</h2><p>The first scan of the day starts once your email is confirmed. Empty slates are free.</p>
+    {% else %}<h2>No lines posted yet for this slate</h2><p>No pregame games have prices right now. Lines usually appear the morning of game day. Opening the board is not offered while it is empty, and nothing is charged.</p>{% endif %}
   </section>
 {% else %}
   {% if not unlocked %}
