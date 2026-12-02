@@ -18,6 +18,7 @@ import re
 import secrets
 import time
 from collections import defaultdict, deque
+from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import quote, urlencode
@@ -1667,8 +1668,21 @@ routes = [
 
 _require_base_url()
 db.init()
+
+
+@asynccontextmanager
+async def lifespan(_app: Starlette):
+    # Populate today's board without waiting for a customer visit (free odds only).
+    jobs.start_board_scheduler()
+    try:
+        yield
+    finally:
+        jobs.stop_board_scheduler()
+
+
 app = Starlette(
     routes=routes,
+    lifespan=lifespan,
     middleware=[
         Middleware(SecurityHeaders),
         Middleware(SessionMiddleware, secret_key=_secret_key(), session_cookie="tp_session", max_age=14 * 86400,

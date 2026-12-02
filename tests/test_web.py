@@ -28,6 +28,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("STRIPE_PRICE_PRO", "price_pro")
     monkeypatch.setenv("STRIPE_PRICE_POWER", "price_power")
     monkeypatch.setenv("ADMIN_EMAILS", "boss@example.com")
+    monkeypatch.setenv("BOARD_SCHEDULER", "0")  # tests never start the in-app board loop
     monkeypatch.delenv("SMTP_HOST", raising=False)
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     from web import app as webapp, db, jobs, mailer

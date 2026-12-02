@@ -113,3 +113,33 @@ def test_free_odds_flag_skips_odds_api_provider(monkeypatch):
     names = {type(p).__name__ for p in registry._groups.get("odds", [])}
     assert "OddsAPIProvider" not in names
     assert "KalshiProvider" in names or "PolymarketProvider" in names
+
+
+def test_board_scheduler_respects_disable_flag(board_env, monkeypatch):
+    jobs = board_env
+    monkeypatch.setenv("BOARD_SCHEDULER", "0")
+    assert jobs.start_board_scheduler() is False
+
+
+def test_board_scheduler_runs_refresh_then_stops(board_env, monkeypatch):
+    jobs = board_env
+    monkeypatch.setenv("BOARD_SCHEDULER", "1")
+    calls = []
+    monkeypatch.setattr(jobs, "refresh_board", lambda **kwargs: calls.append("tick") or {"status": "ok"})
+    jobs._scheduler_thread = None
+    jobs._scheduler_stop.clear()
+    ticks = {"n": 0}
+
+    def wait(_seconds):
+        # False → run the body after the boot wait; True on the next wait → exit the loop.
+        ticks["n"] += 1
+        return ticks["n"] >= 2
+
+    monkeypatch.setattr(jobs._scheduler_stop, "wait", wait)
+    assert jobs.start_board_scheduler(interval=1) is True
+    assert jobs.start_board_scheduler(interval=1) is False
+    deadline = time.time() + 2
+    while (jobs._scheduler_thread and jobs._scheduler_thread.is_alive()) and time.time() < deadline:
+        time.sleep(0.02)
+    assert calls == ["tick"]
+    jobs.stop_board_scheduler()

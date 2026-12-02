@@ -81,8 +81,19 @@ def status(name: str) -> dict:
 
 
 def health(details: bool = False) -> dict:
-    return {"running": {k: int(time.time() - v) for k, v in _running.items()},
-            "errors": dict(_errors) if details else sorted(_errors)}
+    slate = today().isoformat()
+    board = load_board(slate)
+    out = {
+        "running": {k: int(time.time() - v) for k, v in _running.items()},
+        "errors": dict(_errors) if details else sorted(_errors),
+        "board_lines": len((board or {}).get("rows") or []),
+        "board_age_seconds": (
+            None if board is None else int(time.time() - float(board.get("scanned_at", 0)))
+        ),
+        "last_refresh_at": _last_refresh.get(slate),
+        "scheduler": bool(_scheduler_thread and _scheduler_thread.is_alive()),
+    }
+    return out
 
 
 # ---------------------------------------------------------------------------
