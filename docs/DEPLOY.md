@@ -33,6 +33,8 @@ mode: confirm now" link so you can verify accounts. Without Stripe settings, pri
 | `THE_ODDS_API_KEY` | optional | Sportsbook prices; costs credits per scan. Leave empty to use only Kalshi and Polymarket |
 | `BLOCKED_REGIONS` | after legal review | Comma-separated regions refused at sign-up, e.g. `Washington,Outside the United States` |
 | `FEATURE_SCAN`, `FEATURE_ARBITRAGE`, `FEATURE_ADVISOR` | optional | `0` switches a feature off; admins can also switch them in the admin page |
+| `BOARD_SCHEDULER` | optional | `0` disables the in-app board refresh loop (default on). Interval: `BOARD_SCHEDULER_INTERVAL` seconds (default 1800) |
+| `BOARD_REFRESH_SECRET` | for cron | Shared secret for `POST /internal/board-refresh` (Bearer token). Required if you enable the Blueprint cron |
 
 ## Stripe setup (test mode first)
 
@@ -62,6 +64,27 @@ Any host with a persistent disk works. Example (Render):
 Run exactly **one** instance: credits, rate limits and scan jobs are coordinated inside one process
 and one SQLite file. Moving to Postgres and a job queue is the step before scaling out.
 
+Board JSON is written next to the database (`/var/data/boards` when `TRUEPROB_DB=/var/data/app.db`)
+so it stays on the persistent disk.
+
+## Scheduled board builds
+
+Today's board should fill without a customer visiting the explorer.
+
+1. **In-app scheduler (default).** The web process starts a background loop that calls
+   `jobs.refresh_board()` on an interval. Refresh uses only Kalshi/Polymarket (sets
+   `TRUEPROB_BOARD_FREE_ODDS=1`); it does not call The Odds API, OpenAI or grading. Skip if the
+   on-disk board is still within the 30-minute TTL. Disable with `BOARD_SCHEDULER=0`.
+2. **Optional Render cron.** `render.yaml` defines `true-prob-board-refresh` (`*/30 * * * *`) that
+   runs `python -m web.refresh_board --http`. Render cron has no free plan and no persistent disk,
+   so the cron only POSTs to the web service. **Needs owner:** approve the paid cron (~$1/mo
+   minimum), set the same `BOARD_REFRESH_SECRET` on web and cron, set `BASE_URL` on the cron, and
+   sync the Blueprint (or create the cron in the dashboard).
+3. **Manual.** `python -m web.refresh_board` or `python -m web.refresh_board --force` on the web host.
+
+Empty slates (0 lines) never offer or charge board unlock credits; the explorer shows
+"No lines posted yet for this slate".
+
 ## Backups and recovery
 
 SQLite in WAL mode can be copied safely with its online backup API:
@@ -75,6 +98,7 @@ the backup, start the app. Billing state re-syncs from Stripe on the next webhoo
 
 ## Monitoring
 
-- `/healthz` returns database status and running/failed jobs.
+- `/healthz` returns database status, running/failed jobs, today's board line count, board age and
+  whether the in-app scheduler is alive.
 - Errors are logged with stack traces (uvicorn's log). Point the host's log alerts at `ERROR` lines.
 - The admin page shows failed scans, failed payments, revenue and the audit log.
