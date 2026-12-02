@@ -1,25 +1,27 @@
 # True Prob AI: launch readiness
 
-Status as of 2026-12-01 (first written 2026-11-15; daily changes are in `docs/daily/`). "Done" means built and covered by automated tests or a recorded browser run.
+Status as of 2026-12-02 (first written 2026-11-15; daily changes are in `docs/daily/`). "Done" means built and covered by automated tests or a recorded browser run.
 "Blocked" means it needs something only the owner can provide (an approval, a credential, a lawyer).
 
 ## What a customer can do today (local or once deployed)
 
 Visit the landing page (positioning line "We do the math. You make the call."; signed-in visitors get
-"Open the app" instead of sign-up; landing and FAQ mention shortlist CSV and day-result filters),
-read pricing, performance and legal pages (each with BreadcrumbList JSON-LD and visible breadcrumbs
-on Performance and day pages; legal sitemap entries carry lastmod from the pages' "Last updated"
-date; each graded date also has a public `/performance/{date}` recap with prev/next graded-night
-links, a win/loss/void table filter that leaves day totals and CSV complete, linked from Overview
-and the index, and listed in the sitemap), register (21+ and region check, terms acceptance),
-confirm their email, get 20 free credits, open single lines (1 credit) or the whole day's board
-(5; unlocking keeps any explorer filters they had on), open a line's why-matchup panel (opponent
-pace, defense ranks, recent minutes when the board carries them; unlocked lines without context
-say so), group the explorer by team with jump links to each team, search several teams at once
-in the explorer (space-separated tokens), filter the explorer to only their watchlist, apply saved
-research preferences (markets, teams and gap threshold) as explorer filters once the board is open,
-open matching shortlist lines in the explorer from Overview, open a line from a filtered explorer
-or shortlist and return to the same shortlist, run AI Advisor analyses (3, refunded if they fail),
+"Open the app" instead of sign-up; landing and FAQ mention shortlist CSV and day-result filters, and
+that empty slates are not charged), read pricing, performance and legal pages (each with
+BreadcrumbList JSON-LD and visible breadcrumbs on Performance and day pages; legal sitemap entries
+carry lastmod from the pages' "Last updated" date; each graded date also has a public
+`/performance/{date}` recap with prev/next graded-night links, a win/loss/void table filter that
+leaves day totals and CSV complete, linked from Overview and the index, and listed in the sitemap),
+register (21+ and region check, terms acceptance), confirm their email, get 20 free credits, open
+single lines (1 credit) or the whole day's board (5; unlocking keeps any explorer filters they had
+on; a slate with 0 lines never offers or charges a board unlock and shows "No lines posted yet for
+this slate"), open a line's why-matchup panel (opponent pace, defense ranks, recent minutes when the
+board carries them; unlocked lines without context say so), group the explorer by team with jump
+links to each team, search several teams at once in the explorer (space-separated tokens), filter
+the explorer to only their watchlist, apply saved research preferences (markets, teams and gap
+threshold) as explorer filters once the board is open, open matching shortlist lines in the explorer
+from Overview, open a line from a filtered explorer or shortlist and return to the same shortlist,
+run AI Advisor analyses (3, refunded if they fail; refused without charge when the slate is empty),
 open the arbitrage terminal (5 per day), keep a watchlist (downloadable as a CSV of player names;
 Overview watch hits show gap once unlocked), save or clear research preferences (stats, teams,
 minimum gap) that build a daily Overview shortlist with gaps locked until unlock, download that
@@ -40,7 +42,8 @@ readers. Missing pages offer links to Performance, Pricing and Sign in. Private 
 `/admin`, `/billing`, auth and recovery) send `X-Robots-Tag: noindex`; sign-in, register and forgot
 are also listed in `robots.txt` Disallow. With Stripe keys set they can subscribe, receive plan
 credits automatically from the `invoice.paid` webhook, manage billing and cancel in Stripe's
-portal, and drop back to Free when the subscription ends.
+portal, and drop back to Free when the subscription ends. Production boards refresh on a schedule
+from free prediction-market feeds (in-app scheduler; optional Render cron needs owner secrets).
 
 ## Audit register (what was found and what was done)
 
@@ -56,7 +59,7 @@ portal, and drop back to Free when the subscription ends.
 | 8 | Arbitrage | Fillable, small and conditional pairs need to be kept apart | Done in the terminal; no orders are ever placed |
 | 9 | Advisor | Must not run on stale or missing data and must be paid for fairly | Done: runs only on today's board, charged after it starts, refunded on failure |
 | 10 | Legal | No terms, privacy, risk, subscription, refund or acceptable-use pages | Drafts done; **lawyer review blocked** |
-| 11 | Ops | No deployment config, backups or health check | Done: `render.yaml`, `/healthz`, `docs/DEPLOY.md` |
+| 11 | Ops | No deployment config, backups or health check | Done: `render.yaml`, `/healthz`, in-app board scheduler + optional cron, `docs/DEPLOY.md` |
 | 12 | Scale | SQLite and in-process jobs | Accepted for one instance (documented shortcut); Postgres + queue before scaling out |
 
 ## Model evidence (no cherry-picking)
@@ -69,7 +72,7 @@ portal, and drop back to Free when the subscription ends.
 - **Live boards graded** (Nov 4–6; earlier model versions): our Brier 0.2303 / 0.2196 / 0.2144 vs
   market 0.2230 / 0.2202 / 0.2142. Flat-stake return on flagged positive gaps −19.2%, −1.2%, −16.2%.
   Also graded: Oct 31 (1,168 decided lines, none with a market price recorded, so no market Brier). Nov 2's grading
-  found no final games, and Nov 15 is saved but not graded (as of 2026-12-01). `/performance` is the
+  found no final games, and Nov 15 is saved but not graded (as of 2026-12-02). `/performance` is the
   current, complete table; each graded date also has `/performance/{date}`.
 - **Candidate model**: fitted blend weight 0 on every stat; its own gaps have lost money on live boards.
 - **Conclusion**: the product sells transparency and speed (margin-free consensus across venues,
@@ -142,6 +145,8 @@ minutes per network; Odds API optional.
 - [ ] `SUPPORT_EMAIL` set to an inbox someone reads (until then `security.txt`, the pricing page's Teams
       card and the "write to us" line in password-change emails stay hidden; the legal Contact page
       still shows the placeholder)
+- [ ] `BOARD_REFRESH_SECRET` (and `BASE_URL` on the cron service) if enabling the Render board-refresh
+      cron in `render.yaml` (paid cron plan, ~$1/mo minimum; in-app scheduler works without it)
 
 **Needs external approval**
 - [ ] Stripe written confirmation that the business model is allowed, then live keys
