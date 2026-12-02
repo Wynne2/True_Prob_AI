@@ -170,3 +170,17 @@ def test_refresh_board_cli_local_and_http(board_env, monkeypatch):
     monkeypatch.setenv("BOARD_REFRESH_SECRET", "s")
     monkeypatch.setattr(cli.urllib.request, "urlopen", lambda *a, **k: _Resp())
     assert cli.main(["--http"]) == 0
+
+
+def test_default_board_dir_follows_trueprob_db(tmp_path, monkeypatch):
+    from importlib import reload
+
+    monkeypatch.setenv("TRUEPROB_DB", str(tmp_path / "var" / "app.db"))
+    monkeypatch.setenv("BOARD_SCHEDULER", "0")
+    import web.jobs as jobs_mod
+
+    reload(jobs_mod)
+    assert jobs_mod.BOARD_DIR == (tmp_path / "var" / "boards").resolve()
+    # Restore test defaults for later cases in this module.
+    monkeypatch.setenv("TRUEPROB_DB", str(tmp_path / "app.db"))
+    reload(jobs_mod)

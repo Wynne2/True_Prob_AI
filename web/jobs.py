@@ -26,7 +26,15 @@ from web import db
 
 logger = logging.getLogger(__name__)
 
-BOARD_DIR = db.ROOT / "data" / "boards"
+def _default_board_dir() -> Path:
+    """Prefer a directory next to TRUEPROB_DB so Render's persistent disk keeps boards across restarts."""
+    db_path = os.environ.get("TRUEPROB_DB")
+    if db_path:
+        return Path(db_path).resolve().parent / "boards"
+    return db.ROOT / "data" / "boards"
+
+
+BOARD_DIR = _default_board_dir()
 BOARD_TTL = 30 * 60
 ARB_TTL = 15 * 60
 BOARD_REFRESH_ATTEMPTS = 3
