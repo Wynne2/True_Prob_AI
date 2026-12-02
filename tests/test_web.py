@@ -2467,6 +2467,26 @@ def test_relative_times_switch_to_days_after_two_days(env):
     assert env.ago(now - 72 * 3600) == "3 days ago" and env.ago(now - 30 * 86400) == "30 days ago" and env.ago(None) == "never"
 
 
+def test_internal_board_refresh_requires_secret(client, env, monkeypatch):
+    from web import jobs
+
+    monkeypatch.delenv("BOARD_REFRESH_SECRET", raising=False)
+    assert client.post("/internal/board-refresh").status_code == 401
+    monkeypatch.setenv("BOARD_REFRESH_SECRET", "refresh-secret")
+    assert client.post("/internal/board-refresh").status_code == 401
+    assert client.post("/internal/board-refresh",
+                       headers={"Authorization": "Bearer wrong"}).status_code == 401
+    called = []
+    monkeypatch.setattr(jobs, "refresh_board",
+                        lambda force=False: called.append(force) or {"status": "ok", "slate": "2026-11-15", "lines": 0})
+    ok = client.post("/internal/board-refresh",
+                     headers={"Authorization": "Bearer refresh-secret", "Content-Type": "application/json"},
+                     content=json.dumps({"force": True}))
+    assert ok.status_code == 200 and ok.json()["status"] == "ok" and called == [True]
+    jobs_health = client.get("/healthz").json()["jobs"]
+    assert "board_lines" in jobs_health and "scheduler" in jobs_health
+
+
 def test_health_check_says_503_in_json_when_the_database_is_down(client, env, monkeypatch):
     from web import db
 

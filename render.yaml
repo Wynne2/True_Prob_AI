@@ -24,6 +24,10 @@ services:
         sync: false
       - key: SUPPORT_EMAIL
         sync: false
+      - key: BOARD_REFRESH_SECRET
+        sync: false
+      - key: BOARD_SCHEDULER
+        value: "1"
       - key: STRIPE_SECRET_KEY
         sync: false
       - key: STRIPE_WEBHOOK_SECRET
@@ -45,4 +49,20 @@ services:
       - key: BALLDONTLIE_API_KEY
         sync: false
       - key: THE_ODDS_API_KEY
+        sync: false
+
+  # Paid cron (no free plan; ~$1/mo minimum). Pings the web service so the board
+  # lands on the web disk. Needs owner: enable Blueprint sync + set BOARD_REFRESH_SECRET
+  # on both services and BASE_URL on the cron. See docs/DEPLOY.md.
+  - type: cron
+    name: true-prob-board-refresh
+    runtime: python
+    plan: starter
+    schedule: "*/30 * * * *"
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m web.refresh_board --http
+    envVars:
+      - key: BASE_URL
+        sync: false
+      - key: BOARD_REFRESH_SECRET
         sync: false

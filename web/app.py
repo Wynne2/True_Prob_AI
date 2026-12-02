@@ -643,6 +643,31 @@ async def healthz(request: Request):
     return JSONResponse({"ok": True, "database": "ok", "jobs": jobs.health()}, headers={"Cache-Control": "no-store"})
 
 
+async def internal_board_refresh(request: Request):
+    """
+    Secret-gated board rebuild for an external cron (Render cron has no shared disk).
+    Requires BOARD_REFRESH_SECRET and Authorization: Bearer <secret>. Free odds only.
+    """
+    expected = os.environ.get("BOARD_REFRESH_SECRET") or ""
+    auth = request.headers.get("authorization") or ""
+    token = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
+    if not expected or not token or not secrets.compare_digest(token, expected):
+        return JSONResponse({"ok": False, "error": "unauthorized"}, 401, headers={"Cache-Control": "no-store"})
+    if not db.flag("scan"):
+        return JSONResponse({"ok": False, "status": "disabled", "error": "scan flag off"}, 503,
+                            headers={"Cache-Control": "no-store"})
+    force = False
+    if (request.headers.get("content-type") or "").startswith("application/json"):
+        try:
+            body = await request.json()
+            force = bool((body or {}).get("force"))
+        except Exception:
+            force = False
+    result = await run_in_threadpool(jobs.refresh_board, force=force)
+    code = 200 if result.get("status") in {"ok", "skipped", "busy"} else 500
+    return JSONResponse({"ok": code == 200, **result}, code, headers={"Cache-Control": "no-store"})
+
+
 async def robots(request: Request):
     # /reset and /verify are capability-URL paths (token in the query). List the path, not tokens.
     # Auth forms are already noindex; Disallow also keeps crawlers off sign-in/up/recovery.
@@ -1646,7 +1671,8 @@ routes = [
     P("/performance/all.csv", graded_csv_all), P("/performance/{date}.csv", graded_csv),
     P("/performance/{date}", performance_day),
     P("/legal/{slug}", legal),
-    P("/healthz", healthz), P("/robots.txt", robots), P("/.well-known/security.txt", security_txt), P("/sitemap.xml", sitemap), P("/favicon.ico", favicon),
+    P("/healthz", healthz), P("/internal/board-refresh", internal_board_refresh, ("POST",)),
+    P("/robots.txt", robots), P("/.well-known/security.txt", security_txt), P("/sitemap.xml", sitemap), P("/favicon.ico", favicon),
     P("/register", register, ("GET", "POST")), P("/login", login, ("GET", "POST")), P("/logout", logout, ("POST",)),
     P("/verify", verify), P("/verify/resend", resend, ("POST",)),
     P("/forgot", forgot, ("GET", "POST")), P("/reset", reset, ("GET", "POST")),

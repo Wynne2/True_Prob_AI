@@ -143,3 +143,30 @@ def test_board_scheduler_runs_refresh_then_stops(board_env, monkeypatch):
         time.sleep(0.02)
     assert calls == ["tick"]
     jobs.stop_board_scheduler()
+
+
+def test_refresh_board_cli_local_and_http(board_env, monkeypatch):
+    from web import refresh_board as cli
+
+    jobs = board_env
+    monkeypatch.setattr(jobs, "refresh_board",
+                        lambda day=None, force=False: {"status": "skipped", "slate": "2026-12-02", "lines": 0, "reason": "fresh"})
+    assert cli.main([]) == 0
+    monkeypatch.delenv("BASE_URL", raising=False)
+    monkeypatch.delenv("BOARD_REFRESH_SECRET", raising=False)
+    assert cli.main(["--http"]) == 2
+
+    class _Resp:
+        def read(self):
+            return b'{"status":"ok","lines":3}'
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    monkeypatch.setenv("BASE_URL", "https://example.test")
+    monkeypatch.setenv("BOARD_REFRESH_SECRET", "s")
+    monkeypatch.setattr(cli.urllib.request, "urlopen", lambda *a, **k: _Resp())
+    assert cli.main(["--http"]) == 0
