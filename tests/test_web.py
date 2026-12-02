@@ -1002,6 +1002,20 @@ def test_explorer_empty_slate_hides_unlock_offer(client, env):
     assert "Nothing is charged" in page or "nothing is charged" in page
 
 
+def test_overview_empty_slate_says_board_is_free_until_lines_appear(client, env):
+    register(client)
+    write_board(env, rows=[])
+    page = client.get("/app").text
+    assert "No lines posted yet for this slate" in page
+    assert "opening the board is free until lines appear" in page
+    assert ">0<" in page or "class=\"big\">0</p>" in page
+    # Preferences shortlist also stays empty without implying a paid board exists.
+    post(client, "/app/account/preferences", **{"stats": "points", "teams": "ATL", "min_edge": "1"})
+    short = client.get("/app").text
+    assert "No lines posted yet for this slate" in short
+    assert "nothing is charged while it is empty" in short
+
+
 def test_opened_line_shows_why_matchup_panel_from_board_context(client, env):
     from web import db
 

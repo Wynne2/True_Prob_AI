@@ -22,12 +22,15 @@
 <div class="grid-3">
   <section class="panel">
     <h2>Today's board</h2>
-    {% if board %}
+    {% if has_lines %}
       <p class="big">{{ board.rows | length }}</p>
       <p>lines priced across {{ board.pregame_games }} pregame games, read {{ board.scanned_at | ago }}.</p>
       <p class="muted">Sources: {% for k, v in board.sources.items() %}{{ k }} {{ v }}{% if not loop.last %}, {% endif %}{% else %}none{% endfor %}</p>
+    {% elif board %}
+      <p class="big">0</p>
+      <p>No lines posted yet for this slate. Check back once venues post prices; opening the board is free until lines appear.</p>
     {% else %}
-      <p>No board yet today. Opening the explorer starts a scan; it takes a few minutes.</p>
+      <p>No board yet today. Opening the explorer starts a scan; it takes a few minutes. Empty slates are not charged.</p>
     {% endif %}
     <a class="btn small" href="/app/explorer">Open the explorer</a>
   </section>
@@ -56,8 +59,8 @@
   {% set has_prefs = prefs.stats or prefs.teams or prefs.min_edge is not none %}
   {% if not has_prefs %}
     <p class="muted">Save markets, teams or a minimum gap on <a href="/app/account#preferences">Account</a> to build a daily shortlist from today's board (same idea as the watchlist, with your filters).</p>
-  {% elif not board %}
-    <p class="muted">No board yet today. Open the explorer to start the scan; your shortlist fills in once lines are priced.</p>
+  {% elif not has_lines %}
+    <p class="muted">No lines posted yet for this slate. Your shortlist fills in once lines are priced; nothing is charged while it is empty.</p>
   {% elif shortlist %}
     {% set shortlist_explorer = '/app/explorer' ~ ('?' ~ prefs_query if prefs_query else '') %}
     <p class="muted">{{ shortlist_total }} line{{ 's' if shortlist_total != 1 }} match your saved preferences. Research only; not a pick list.

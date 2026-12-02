@@ -919,15 +919,16 @@ async def dashboard(request: Request):
     if redirect:
         return redirect
     board, arb = jobs.load_board(), jobs.load_arb()
+    has_lines = jobs.has_priced_lines(board)
     slate = jobs.today().isoformat()
     unlocked = db.is_unlocked(user["id"], "board", slate)
     mine = {r["ref"].split(":", 1)[1] for r in db.query(
         "SELECT ref FROM unlocks WHERE user_id=? AND kind='prop' AND ref LIKE ?", (user["id"], f"{slate}:%"))}
     watch = db.query("SELECT * FROM watchlist WHERE user_id=? ORDER BY created_at DESC LIMIT ?", (user["id"], WATCH_LIMIT))
     watched = {w["key"] for w in watch}
-    hits = [r for r in (board or {}).get("rows", []) if r["player"].lower() in watched]
+    hits = [r for r in (board or {}).get("rows", []) if r["player"].lower() in watched] if has_lines else []
     prefs = db.get_preferences(user["id"])
-    shortlist = _shortlist_rows((board or {}).get("rows", []), prefs)
+    shortlist = _shortlist_rows((board or {}).get("rows", []), prefs) if has_lines else []
     perf = await run_in_threadpool(_performance)
     steps = [("Confirm your email", bool(user["verified_at"]), "/app/account"),
              ("Open your first line or today's board", bool(db.query("SELECT 1 FROM unlocks WHERE user_id=? LIMIT 1", (user["id"],))),
@@ -935,7 +936,8 @@ async def dashboard(request: Request):
              ("Watch a player from any line's page", bool(watch), "/app/explorer"),
              ("Save research preferences", bool(prefs.get("updated_at")), "/app/account#preferences")]
     prefs_query = _prefs_query(prefs)
-    return render(request, "dashboard.html", user=user, board=board, arb=arb, watch=watch, watch_hits=hits[:WATCH_SHOWN],
+    return render(request, "dashboard.html", user=user, board=board, has_lines=has_lines, arb=arb, watch=watch,
+                  watch_hits=hits[:WATCH_SHOWN],
                   watch_total=len(hits), prefs=prefs, prefs_query=prefs_query,
                   shortlist=shortlist[:WATCH_SHOWN], shortlist_total=len(shortlist),
                   unlocked=unlocked, mine=mine,
