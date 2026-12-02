@@ -272,6 +272,8 @@ def test_pricing_translates_credits_into_usage(client, env):
     assert "no overage fees" in page and "What happens when I run out of credits?" in page
     credits_answer = dict(content.FAQ)["What are credits?"]
     assert all(f"costs {db.COSTS[k]}" in credits_answer for k in ("prop", "board", "advisor", "arbitrage"))
+    assert "no lines posted yet" in credits_answer.lower()
+    assert "nothing is charged" in credits_answer.lower()
 
 
 def test_credit_counts_of_a_thousand_or_more_have_a_thousands_separator(client, env):
@@ -1220,6 +1222,18 @@ def test_free_credits_reset_every_30_days(env):
     db.refresh_free_credits(db.get_user(uid))
     db.refresh_free_credits(db.get_user(uid))
     assert db.balance(uid) == 20
+
+
+def test_advisor_run_on_empty_slate_does_not_charge(client, env, monkeypatch):
+    from web import db
+
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    user = register(client)
+    write_board(env, rows=[])
+    assert post(client, "/app/advisor/run", band="balanced").status_code == 303
+    assert db.balance(user["id"]) == 20
+    page = client.get("/app/advisor").text
+    assert "No lines posted yet for this slate" in page and "Nothing was charged" in page
 
 
 def test_failed_advisor_run_is_refunded(env, monkeypatch):

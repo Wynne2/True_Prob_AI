@@ -1197,8 +1197,8 @@ async def advisor_run(request: Request):
         raise too_many("That is a lot of analyses in a short time. Wait a few minutes.", 600)
     board = jobs.load_board()
     band = ADVISOR_BANDS.get(str(form.get("band")), ADVISOR_BANDS["balanced"])
-    if not board or not board.get("rows"):
-        flash(request, "Open the Explorer first so today's board is scanned. Nothing was charged.", "warn")
+    if not jobs.has_priced_lines(board):
+        flash(request, "No lines posted yet for this slate. Nothing was charged.", "warn")
         return RedirectResponse("/app/advisor", 303)
     busy = await run_in_threadpool(jobs.running_advisor, user["id"])
     if busy:
