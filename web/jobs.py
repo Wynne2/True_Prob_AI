@@ -167,6 +167,11 @@ def load_board(slate: Optional[str] = None) -> Optional[dict]:
         return None
 
 
+def has_priced_lines(board: Optional[dict]) -> bool:
+    """True only when the board snapshot has at least one priced line customers can open."""
+    return bool(board and board.get("rows"))
+
+
 def board_is_stale(board: Optional[dict]) -> bool:
     return board is None or time.time() - float(board.get("scanned_at", 0)) > BOARD_TTL
 

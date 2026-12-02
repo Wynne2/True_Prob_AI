@@ -1056,8 +1056,9 @@ async def unlock_board(request: Request):
         return redirect
     back = _explorer_back(form)
     slate = jobs.today().isoformat()
-    if not (jobs.load_board(slate) or {}).get("rows"):
-        flash(request, "There is no board to open yet. Nothing was charged.", "warn")
+    # Never charge for a missing board or a snapshot with 0 lines (UI, API or direct POST).
+    if not jobs.has_priced_lines(jobs.load_board(slate)):
+        flash(request, "No lines posted yet for this slate. Nothing was charged.", "warn")
         return RedirectResponse(back, 303)
     result = db.spend(user["id"], "board", slate, f"Full board for {slate}")
     if result == "insufficient":

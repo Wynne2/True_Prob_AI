@@ -70,14 +70,15 @@ def register(client, email="ann@example.com", password="correct horse 1", verify
 def write_board(env, rows=None):
     from web import jobs
 
-    rows = rows or [{
-        "id": f"p{i}", "player": f"Player {i}", "team": "AAA", "opponent": "BBB", "game_id": "g1", "prop": "points",
-        "side": "over", "line": 20.5, "odds": -110, "venue": "Kalshi", "implied": 0.524, "market": 0.5, "market_lo": 0.48,
-        "market_hi": 0.52, "venues": 3, "model_own": 0.55, "blended": 0.5, "weight": 0.0, "method": "market_blend",
-        "edge": -0.024, "ev_per_100": -4.5, "confidence": "low", "projection": 21.0, "minutes": 32.0, "model_agrees": True,
-        "warnings": [], "notes": "note",
-        "defense_rank": None, "defense_stat_rank": None, "recent_minutes": None, "opponent_pace": None,
-    } for i in range(3)]
+    if rows is None:
+        rows = [{
+            "id": f"p{i}", "player": f"Player {i}", "team": "AAA", "opponent": "BBB", "game_id": "g1", "prop": "points",
+            "side": "over", "line": 20.5, "odds": -110, "venue": "Kalshi", "implied": 0.524, "market": 0.5, "market_lo": 0.48,
+            "market_hi": 0.52, "venues": 3, "model_own": 0.55, "blended": 0.5, "weight": 0.0, "method": "market_blend",
+            "edge": -0.024, "ev_per_100": -4.5, "confidence": "low", "projection": 21.0, "minutes": 32.0, "model_agrees": True,
+            "warnings": [], "notes": "note",
+            "defense_rank": None, "defense_stat_rank": None, "recent_minutes": None, "opponent_pace": None,
+        } for i in range(3)]
     jobs.BOARD_DIR.mkdir(parents=True, exist_ok=True)
     board = {"slate": "2026-11-15", "scanned_at": time.time(), "games": [], "pregame_games": 1, "sources": {"kalshi": 3},
              "source_errors": {}, "candidate": {}, "rows": rows}
@@ -965,6 +966,28 @@ def test_credits_charge_once_and_never_for_reopening(client, env):
     post(client, "/app/explorer/unlock")
     assert db.balance(user["id"]) == 14
     assert "Locked" not in client.get("/app/explorer").text
+
+
+def test_empty_board_unlock_never_charges_credits(client, env):
+    """Missing board and a 0-line snapshot both refuse /app/explorer/unlock without spending."""
+    from web import db, jobs
+
+    user = register(client)
+    assert db.balance(user["id"]) == 20
+    assert post(client, "/app/explorer/unlock").status_code == 303
+    assert db.balance(user["id"]) == 20
+    assert not db.is_unlocked(user["id"], "board", "2026-11-15")
+    missing = client.get("/app/explorer").text
+    assert "No lines posted yet for this slate" in missing and "Nothing was charged" in missing
+    # Snapshot on disk with zero rows is the same: still free, still no unlock row.
+    write_board(env, rows=[])
+    assert not jobs.has_priced_lines(jobs.load_board())
+    before = db.balance(user["id"])
+    assert post(client, "/app/explorer/unlock").status_code == 303
+    assert db.balance(user["id"]) == before
+    assert not db.is_unlocked(user["id"], "board", "2026-11-15")
+    empty_rows = client.get("/app/explorer").text
+    assert "No lines posted yet for this slate" in empty_rows and "Nothing was charged" in empty_rows
 
 
 def test_opened_line_shows_why_matchup_panel_from_board_context(client, env):
