@@ -1,0 +1,115 @@
+"""Scheduled board refresh: free odds only, idempotent, retries (no paid network)."""
+
+from __future__ import annotations
+
+import json
+import time
+from datetime import date
+
+import pytest
+
+
+@pytest.fixture
+def board_env(tmp_path, monkeypatch):
+    monkeypatch.setenv("TRUEPROB_DB", str(tmp_path / "app.db"))
+    monkeypatch.delenv("THE_ODDS_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setenv("BOARD_SCHEDULER", "0")
+    from web import db, jobs
+
+    db.init()
+    monkeypatch.setattr(jobs, "BOARD_DIR", tmp_path / "boards")
+    monkeypatch.setattr(jobs, "today", lambda: date(2026, 12, 2))
+    jobs._last_refresh.clear()
+    jobs._errors.clear()
+    jobs._running.clear()
+    return jobs
+
+
+def _fake_scan(jobs, day, rows=None, raise_on=None, calls=None):
+    calls = calls if calls is not None else []
+
+    def scan(d):
+        calls.append(d)
+        if raise_on and len(calls) <= raise_on:
+            raise RuntimeError(f"transient {len(calls)}")
+        slate = d.isoformat()
+        jobs.BOARD_DIR.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "slate": slate,
+            "scanned_at": time.time(),
+            "games": [],
+            "pregame_games": 1,
+            "sources": {"kalshi": len(rows or [])},
+            "source_errors": {},
+            "candidate": {},
+            "rows": rows if rows is not None else [{"id": "p0", "player": "A"}],
+        }
+        (jobs.BOARD_DIR / f"{slate}.json").write_text(json.dumps(payload), encoding="utf-8")
+
+    return scan, calls
+
+
+def test_refresh_board_skips_when_fresh(board_env, monkeypatch):
+    jobs = board_env
+    day = date(2026, 12, 2)
+    scan, calls = _fake_scan(jobs, day)
+    monkeypatch.setattr(jobs, "_free_odds_scan", scan)
+    # Seed a fresh board.
+    scan(day)
+    assert jobs.refresh_board(day) == {
+        "status": "skipped", "slate": "2026-12-02", "lines": 1, "reason": "fresh",
+    }
+    assert len(calls) == 1  # only the seed call
+
+
+def test_refresh_board_writes_when_stale_or_missing(board_env, monkeypatch):
+    jobs = board_env
+    day = date(2026, 12, 2)
+    scan, calls = _fake_scan(jobs, day, rows=[{"id": "p1"}, {"id": "p2"}])
+    monkeypatch.setattr(jobs, "_free_odds_scan", scan)
+    out = jobs.refresh_board(day)
+    assert out == {"status": "ok", "slate": "2026-12-02", "lines": 2, "attempt": 1}
+    assert len(calls) == 1
+    board = jobs.load_board("2026-12-02")
+    assert jobs.has_priced_lines(board) and len(board["rows"]) == 2
+
+
+def test_refresh_board_retries_then_succeeds(board_env, monkeypatch):
+    jobs = board_env
+    monkeypatch.setattr(jobs, "BOARD_REFRESH_BACKOFF", 0.01)
+    day = date(2026, 12, 2)
+    scan, calls = _fake_scan(jobs, day, raise_on=2)
+    monkeypatch.setattr(jobs, "_free_odds_scan", scan)
+    out = jobs.refresh_board(day, max_attempts=3)
+    assert out["status"] == "ok" and out["attempt"] == 3
+    assert len(calls) == 3
+
+
+def test_refresh_board_reports_error_after_retries(board_env, monkeypatch):
+    jobs = board_env
+    monkeypatch.setattr(jobs, "BOARD_REFRESH_BACKOFF", 0.01)
+    day = date(2026, 12, 2)
+
+    def boom(_day):
+        raise RuntimeError("always fails")
+
+    monkeypatch.setattr(jobs, "_free_odds_scan", boom)
+    out = jobs.refresh_board(day, max_attempts=2)
+    assert out["status"] == "error" and out["attempts"] == 2
+    assert "RuntimeError" in out["error"]
+
+
+def test_free_odds_flag_skips_odds_api_provider(monkeypatch):
+    monkeypatch.setenv("TRUEPROB_BOARD_FREE_ODDS", "1")
+    monkeypatch.setenv("THE_ODDS_API_KEY", "should-not-register")
+    monkeypatch.setenv("KALSHI_ENABLED", "1")
+    monkeypatch.setenv("POLYMARKET_ENABLED", "1")
+    from data.loaders import reset_registry
+    from providers.provider_registry import ProviderRegistry
+
+    reset_registry()
+    registry = ProviderRegistry.build()
+    names = {type(p).__name__ for p in registry._groups.get("odds", [])}
+    assert "OddsAPIProvider" not in names
+    assert "KalshiProvider" in names or "PolymarketProvider" in names

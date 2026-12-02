@@ -30,6 +30,7 @@ Usage:
 from __future__ import annotations
 
 import logging
+import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from typing import Optional
@@ -103,7 +104,11 @@ def _build_providers() -> dict[str, list[BaseProvider]]:
         except Exception as exc:
             logger.warning("Failed to load Polymarket provider: %s", exc)
 
-    if creds.odds_api_key:
+    # Scheduled board builds set TRUEPROB_BOARD_FREE_ODDS=1 so they never spend Odds API credits.
+    free_odds_only = os.environ.get("TRUEPROB_BOARD_FREE_ODDS", "").strip().lower() in {
+        "1", "true", "yes", "on",
+    }
+    if creds.odds_api_key and not free_odds_only:
         try:
             from providers.odds_api_provider import OddsAPIProvider
             odds = OddsAPIProvider(creds.odds_api_key)
@@ -112,6 +117,11 @@ def _build_providers() -> dict[str, list[BaseProvider]]:
             logger.info("The Odds API provider registered (odds only)")
         except Exception as exc:
             logger.warning("Failed to load Odds API provider: %s", exc)
+    elif free_odds_only:
+        logger.info(
+            "TRUEPROB_BOARD_FREE_ODDS set — skipping The Odds API "
+            "(Kalshi/Polymarket prediction-market odds still load)."
+        )
     else:
         logger.warning(
             "No THE_ODDS_API_KEY found - sportsbook odds unavailable "

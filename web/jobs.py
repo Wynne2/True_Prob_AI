@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 import pickle
 import threading
 import time
@@ -28,12 +29,17 @@ logger = logging.getLogger(__name__)
 BOARD_DIR = db.ROOT / "data" / "boards"
 BOARD_TTL = 30 * 60
 ARB_TTL = 15 * 60
+BOARD_REFRESH_ATTEMPTS = 3
+BOARD_REFRESH_BACKOFF = 2.0  # seconds between retries (doubled each time)
 RUN_INLINE = False  # tests run jobs in the calling thread
 
 _lock = threading.Lock()
 _running: dict[str, float] = {}
 _errors: dict[str, str] = {}
 _props: dict[str, list] = {}  # slate -> live prop objects, for the Advisor
+_last_refresh: dict[str, float] = {}  # slate -> unix time of last refresh_board attempt
+_scheduler_stop = threading.Event()
+_scheduler_thread: Optional[threading.Thread] = None
 
 
 def today() -> date:
@@ -214,6 +220,126 @@ def ensure_board() -> dict:
     if db.flag("scan") and board_is_stale(load_board(day.isoformat())):
         _start("board", lambda: _scan_board(day))
     return status("board")
+
+
+def _free_odds_scan(day: date) -> None:
+    """Scan using only keyless prediction-market odds (no The Odds API credits)."""
+    from data.loaders import reset_registry
+
+    previous = os.environ.get("TRUEPROB_BOARD_FREE_ODDS")
+    os.environ["TRUEPROB_BOARD_FREE_ODDS"] = "1"
+    reset_registry()
+    try:
+        _scan_board(day)
+    finally:
+        if previous is None:
+            os.environ.pop("TRUEPROB_BOARD_FREE_ODDS", None)
+        else:
+            os.environ["TRUEPROB_BOARD_FREE_ODDS"] = previous
+        reset_registry()
+
+
+def refresh_board(
+    day: Optional[date] = None,
+    *,
+    force: bool = False,
+    max_attempts: int = BOARD_REFRESH_ATTEMPTS,
+) -> dict:
+    """
+    Build or refresh today's board from free feeds (Kalshi / Polymarket).
+
+    Idempotent: if the on-disk board is still within BOARD_TTL and force is false,
+    returns status \"skipped\" without calling providers. Retries transient failures.
+    Never uses THE_ODDS_API_KEY or OpenAI; does not run grading.
+    """
+    day = day or today()
+    slate = day.isoformat()
+    existing = load_board(slate)
+    if not force and not board_is_stale(existing):
+        logger.info("Board refresh skipped for %s (fresh, %d lines)", slate, len((existing or {}).get("rows") or []))
+        _last_refresh[slate] = time.time()
+        return {"status": "skipped", "slate": slate, "lines": len((existing or {}).get("rows") or []),
+                "reason": "fresh"}
+
+    with _lock:
+        if "board" in _running:
+            logger.info("Board refresh deferred for %s (scan already running)", slate)
+            return {"status": "busy", "slate": slate, "reason": "scan already running"}
+
+    last_error = ""
+    delay = BOARD_REFRESH_BACKOFF
+    for attempt in range(1, max(1, max_attempts) + 1):
+        try:
+            logger.info("Board refresh attempt %d/%d for %s (free odds only)", attempt, max_attempts, slate)
+            # Mark running so ensure_board / concurrent refresh do not double-scan.
+            with _lock:
+                _running["board"] = time.time()
+            try:
+                _free_odds_scan(day)
+            finally:
+                with _lock:
+                    _running.pop("board", None)
+            board = load_board(slate) or {}
+            lines = len(board.get("rows") or [])
+            _errors.pop("board", None)
+            _last_refresh[slate] = time.time()
+            logger.info("Board refresh ok for %s: %d lines", slate, lines)
+            return {"status": "ok", "slate": slate, "lines": lines, "attempt": attempt}
+        except Exception as exc:
+            last_error = f"{type(exc).__name__}: {exc}"[:300]
+            logger.exception("Board refresh attempt %d failed for %s", attempt, slate)
+            _errors["board"] = last_error
+            if attempt < max_attempts:
+                time.sleep(delay)
+                delay *= 2
+    _last_refresh[slate] = time.time()
+    return {"status": "error", "slate": slate, "error": last_error, "attempts": max_attempts}
+
+
+def last_board_refresh(slate: Optional[str] = None) -> Optional[float]:
+    return _last_refresh.get(slate or today().isoformat())
+
+
+def start_board_scheduler(interval: Optional[int] = None) -> bool:
+    """
+    Background loop that refreshes today's board while the web process is up.
+    Disabled when BOARD_SCHEDULER=0 or FEATURE_SCAN is off. Returns True if started.
+    """
+    global _scheduler_thread
+    if os.environ.get("BOARD_SCHEDULER", "1").strip().lower() in {"0", "false", "no", "off"}:
+        logger.info("Board scheduler off (BOARD_SCHEDULER)")
+        return False
+    seconds = int(interval or os.environ.get("BOARD_SCHEDULER_INTERVAL") or BOARD_TTL)
+    with _lock:
+        if _scheduler_thread and _scheduler_thread.is_alive():
+            return False
+        _scheduler_stop.clear()
+
+        def loop() -> None:
+            logger.info("Board scheduler started (every %ds, free odds)", seconds)
+            # First pass soon after boot so an empty production board fills without a customer visit.
+            if not _scheduler_stop.wait(5):
+                try:
+                    if db.flag("scan"):
+                        refresh_board()
+                except Exception:
+                    logger.exception("Board scheduler initial refresh failed")
+            while not _scheduler_stop.wait(seconds):
+                try:
+                    if not db.flag("scan"):
+                        continue
+                    refresh_board()
+                except Exception:
+                    logger.exception("Board scheduler tick failed")
+            logger.info("Board scheduler stopped")
+
+        _scheduler_thread = threading.Thread(target=loop, name="board-scheduler", daemon=True)
+        _scheduler_thread.start()
+        return True
+
+
+def stop_board_scheduler() -> None:
+    _scheduler_stop.set()
 
 
 def board_props(slate: str) -> Optional[list]:
