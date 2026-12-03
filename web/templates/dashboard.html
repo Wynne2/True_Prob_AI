@@ -28,9 +28,9 @@
       <p class="muted">Sources: {% for k, v in board.sources.items() %}{{ k }} {{ v }}{% if not loop.last %}, {% endif %}{% else %}none{% endfor %}</p>
     {% elif board %}
       <p class="big">0</p>
-      <p>No lines posted yet for this slate. Check back once venues post prices; opening the board is free until lines appear.</p>
+      <p>No lines posted yet for this slate. Check back once venues post prices; opening the board is free until lines appear.{% if board.scanned_at %} Last checked {{ board.scanned_at | ago }}.{% endif %}</p>
     {% else %}
-      <p>No board yet today. Opening the explorer starts a scan; it takes a few minutes. Empty slates are not charged.</p>
+      <p>No board yet today. Boards refresh on a schedule from free price feeds; opening the explorer can also start a scan. Empty slates are not charged.</p>
     {% endif %}
     <a class="btn small" href="/app/explorer">Open the explorer</a>
   </section>
