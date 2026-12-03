@@ -2524,6 +2524,7 @@ def test_internal_board_refresh_requires_secret(client, env, monkeypatch):
     assert ok.status_code == 200 and ok.json()["status"] == "ok" and called == [True]
     jobs_health = client.get("/healthz").json()["jobs"]
     assert "board_lines" in jobs_health and "scheduler" in jobs_health
+    assert "last_refresh_status" in jobs_health and "last_refresh_lines" in jobs_health
 
 
 def test_health_check_says_503_in_json_when_the_database_is_down(client, env, monkeypatch):
