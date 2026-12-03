@@ -956,9 +956,12 @@ async def dashboard(request: Request):
     prefs = db.get_preferences(user["id"])
     shortlist = _shortlist_rows((board or {}).get("rows", []), prefs) if has_lines else []
     perf = await run_in_threadpool(_performance)
+    opened = bool(db.query("SELECT 1 FROM unlocks WHERE user_id=? LIMIT 1", (user["id"],)))
+    # Empty slates never charge: do not nudge a first paid open until lines exist.
+    open_step = (("Open your first line or today's board", opened, "/app/explorer") if has_lines else
+                 ("Check today's board once lines are posted (empty slates are free)", opened, "/app/explorer"))
     steps = [("Confirm your email", bool(user["verified_at"]), "/app/account"),
-             ("Open your first line or today's board", bool(db.query("SELECT 1 FROM unlocks WHERE user_id=? LIMIT 1", (user["id"],))),
-              "/app/explorer"),
+             open_step,
              ("Watch a player from any line's page", bool(watch), "/app/explorer"),
              ("Save research preferences", bool(prefs.get("updated_at")), "/app/account#preferences")]
     prefs_query = _prefs_query(prefs)

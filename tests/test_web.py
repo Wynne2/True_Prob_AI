@@ -1013,6 +1013,9 @@ def test_overview_empty_slate_says_board_is_free_until_lines_appear(client, env)
     assert "No lines posted yet for this slate" in page
     assert "opening the board is free until lines appear" in page
     assert ">0<" in page or "class=\"big\">0</p>" in page
+    assert "Check today&#39;s board once lines are posted (empty slates are free)" in page
+    assert "Opening a line in the" not in page  # no paid-open nudge while empty
+    assert "opening the board is not offered and nothing is charged" in page
     # Preferences shortlist also stays empty without implying a paid board exists.
     post(client, "/app/account/preferences", **{"stats": "points", "teams": "ATL", "min_edge": "1"})
     short = client.get("/app").text

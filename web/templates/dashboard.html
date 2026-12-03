@@ -105,7 +105,11 @@
     {% endif %}
     {# Free-plan grant alone is not "activity"; nudge until the first line or board is opened. #}
     {% if steps and not steps[1][1] %}
+      {% if has_lines %}
     <p class="muted">Nothing opened yet. Opening a line in the <a href="/app/explorer">explorer</a> costs {{ costs.prop }} credit{% if costs.prop != 1 %}s{% endif %} and shows exactly what you are paying for.</p>
+      {% else %}
+    <p class="muted">Nothing opened yet. Today's slate has no priced lines, so opening the board is not offered and nothing is charged. <a href="/app/explorer">Check the explorer</a> once venues post prices.</p>
+      {% endif %}
     {% elif not history %}
     <p class="muted">Nothing charged yet.</p>
     {% endif %}
