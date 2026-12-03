@@ -251,6 +251,9 @@ def test_public_pages_publish_breadcrumb_json_ld(client):
 
     assert crumbs("/pricing") == [("Home", "http://testserver/"), ("Pricing", "http://testserver/pricing")]
     assert crumbs("/performance") == [("Home", "http://testserver/"), ("Performance", "http://testserver/performance")]
+    pricing = client.get("/pricing").text
+    assert 'class="crumbs"' in pricing and 'aria-label="Breadcrumb"' in pricing
+    assert re.search(r'class="crumbs"[^>]*>.*Home.*aria-current="page">Pricing', pricing, re.S)
     perf = client.get("/performance").text
     assert 'class="crumbs"' in perf and 'aria-label="Breadcrumb"' in perf
     assert re.search(r'class="crumbs"[^>]*>.*Home.*aria-current="page">Performance', perf, re.S)

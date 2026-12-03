@@ -4,6 +4,10 @@
 {% block head %}{% if breadcrumbs %}<script type="application/ld+json">{{ breadcrumbs | tojson }}</script>{% endif %}{% endblock %}
 {% block content %}
 <section class="page-head">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/">Home</a><span aria-hidden="true"> / </span>
+    <span aria-current="page">Pricing</span>
+  </nav>
   <h1>Plans</h1>
   {% set need = request.query_params.get('need') %}
   {% if need in costs %}<p class="flash warn" role="alert">That needs {{ costs[need] }} credits and you have {{ (balance or 0) | n }}. Nothing was charged. Pick a plan to keep going{% if reset %}, or wait until {{ reset[0] | day }}, when your balance becomes {{ reset[1] | n }}{% else %}, or wait for your credits to reset{% endif %}.</p>{% endif %}
