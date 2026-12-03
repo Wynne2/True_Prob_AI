@@ -1,7 +1,8 @@
 {% extends "app.html" %}
 {% from "_macros.html" import rail, rail_key, afford %}
 {% block title %}Probability explorer: True Prob AI{% endblock %}
-{% block head %}{% if job.running and not has_lines %}<meta http-equiv="refresh" content="15">{% endif %}{% endblock %}
+{# While empty: refresh often during a live scan; otherwise every 60s so a scheduled fill appears without a manual reload. #}
+{% block head %}{% if not has_lines %}{% if job.running %}<meta http-equiv="refresh" content="15">{% elif user.verified_at %}<meta http-equiv="refresh" content="60">{% endif %}{% endif %}{% endblock %}
 {% block content %}
 <header class="work-head">
   <h1>Probability explorer</h1>

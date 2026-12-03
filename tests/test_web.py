@@ -1010,6 +1010,10 @@ def test_explorer_empty_slate_hides_unlock_offer(client, env):
     assert 'action="/app/explorer/unlock"' not in page
     assert "Nothing is charged" in page or "nothing is charged" in page
     assert "Last checked" in page
+    # Verified customers poll so a scheduled fill appears without a manual reload.
+    assert 'http-equiv="refresh" content="60"' in page
+    write_board(env)  # non-empty: stop polling
+    assert 'http-equiv="refresh"' not in client.get("/app/explorer").text
 
 
 def test_overview_empty_slate_says_board_is_free_until_lines_appear(client, env):
