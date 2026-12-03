@@ -88,9 +88,45 @@ def status(name: str) -> dict:
             "error": "The last scan stopped on our side before it finished." if name in _errors else ""}
 
 
+def _refresh_status_path(slate: str) -> Path:
+    return BOARD_DIR / f"{slate}.refresh.json"
+
+
+def load_refresh_status(slate: Optional[str] = None) -> Optional[dict]:
+    """Last refresh_board result for a slate (survives process restart; next to the board file)."""
+    path = _refresh_status_path(slate or today().isoformat())
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _remember_refresh(slate: str, result: dict) -> dict:
+    """Keep the latest refresh outcome in memory and on disk for /healthz and Admin."""
+    at = time.time()
+    _last_refresh[slate] = at
+    payload = {**result, "at": at}
+    try:
+        BOARD_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = _refresh_status_path(slate).with_suffix(".tmp")
+        tmp.write_text(json.dumps(payload), encoding="utf-8")
+        tmp.replace(_refresh_status_path(slate))
+    except OSError:
+        logger.exception("Could not persist board refresh status for %s", slate)
+    return payload
+
+
 def health(details: bool = False) -> dict:
     slate = today().isoformat()
     board = load_board(slate)
+    refresh = load_refresh_status(slate) or {}
+    last_at = _last_refresh.get(slate)
+    if last_at is None and refresh.get("at") is not None:
+        try:
+            last_at = float(refresh["at"])
+        except (TypeError, ValueError):
+            last_at = None
     out = {
         "running": {k: int(time.time() - v) for k, v in _running.items()},
         "errors": dict(_errors) if details else sorted(_errors),
@@ -98,7 +134,9 @@ def health(details: bool = False) -> dict:
         "board_age_seconds": (
             None if board is None else int(time.time() - float(board.get("scanned_at", 0)))
         ),
-        "last_refresh_at": _last_refresh.get(slate),
+        "last_refresh_at": last_at,
+        "last_refresh_status": refresh.get("status"),
+        "last_refresh_lines": refresh.get("lines"),
         "scheduler": bool(_scheduler_thread and _scheduler_thread.is_alive()),
     }
     return out
@@ -276,13 +314,15 @@ def refresh_board(
     existing = load_board(slate)
     if not force and not board_is_stale(existing):
         logger.info("Board refresh skipped for %s (fresh, %d lines)", slate, len((existing or {}).get("rows") or []))
-        _last_refresh[slate] = time.time()
-        return {"status": "skipped", "slate": slate, "lines": len((existing or {}).get("rows") or []),
-                "reason": "fresh"}
+        result = {"status": "skipped", "slate": slate, "lines": len((existing or {}).get("rows") or []),
+                  "reason": "fresh"}
+        _remember_refresh(slate, result)
+        return result
 
     with _lock:
         if "board" in _running:
             logger.info("Board refresh deferred for %s (scan already running)", slate)
+            # Transient; do not overwrite the last persisted ok/error/skipped status.
             return {"status": "busy", "slate": slate, "reason": "scan already running"}
 
     last_error = ""
@@ -301,9 +341,10 @@ def refresh_board(
             board = load_board(slate) or {}
             lines = len(board.get("rows") or [])
             _errors.pop("board", None)
-            _last_refresh[slate] = time.time()
+            result = {"status": "ok", "slate": slate, "lines": lines, "attempt": attempt}
+            _remember_refresh(slate, result)
             logger.info("Board refresh ok for %s: %d lines", slate, lines)
-            return {"status": "ok", "slate": slate, "lines": lines, "attempt": attempt}
+            return result
         except Exception as exc:
             last_error = f"{type(exc).__name__}: {exc}"[:300]
             logger.exception("Board refresh attempt %d failed for %s", attempt, slate)
@@ -311,12 +352,22 @@ def refresh_board(
             if attempt < max_attempts:
                 time.sleep(delay)
                 delay *= 2
-    _last_refresh[slate] = time.time()
-    return {"status": "error", "slate": slate, "error": last_error, "attempts": max_attempts}
+    result = {"status": "error", "slate": slate, "error": last_error, "attempts": max_attempts}
+    _remember_refresh(slate, result)
+    return result
 
 
 def last_board_refresh(slate: Optional[str] = None) -> Optional[float]:
-    return _last_refresh.get(slate or today().isoformat())
+    key = slate or today().isoformat()
+    if key in _last_refresh:
+        return _last_refresh[key]
+    saved = load_refresh_status(key)
+    if saved and saved.get("at") is not None:
+        try:
+            return float(saved["at"])
+        except (TypeError, ValueError):
+            return None
+    return None
 
 
 def start_board_scheduler(interval: Optional[int] = None) -> bool:

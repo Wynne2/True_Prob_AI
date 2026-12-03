@@ -63,6 +63,24 @@ def test_refresh_board_skips_when_fresh(board_env, monkeypatch):
     assert len(calls) == 1  # only the seed call
 
 
+def test_refresh_status_persists_for_health_after_restart(board_env, monkeypatch):
+    """/healthz must still know the last refresh after the in-memory map is cleared."""
+    jobs = board_env
+    day = date(2026, 12, 2)
+    scan, _ = _fake_scan(jobs, day, rows=[{"id": "p0"}, {"id": "p1"}])
+    monkeypatch.setattr(jobs, "_free_odds_scan", scan)
+    out = jobs.refresh_board(day)
+    assert out["status"] == "ok" and out["lines"] == 2
+    saved = jobs.load_refresh_status("2026-12-02")
+    assert saved and saved["status"] == "ok" and saved["lines"] == 2 and saved["at"]
+    jobs._last_refresh.clear()  # simulate process restart
+    health = jobs.health()
+    assert health["last_refresh_status"] == "ok"
+    assert health["last_refresh_lines"] == 2
+    assert health["last_refresh_at"] == saved["at"]
+    assert jobs.last_board_refresh("2026-12-02") == saved["at"]
+
+
 def test_refresh_board_writes_when_stale_or_missing(board_env, monkeypatch):
     jobs = board_env
     day = date(2026, 12, 2)
