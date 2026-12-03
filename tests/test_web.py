@@ -1460,6 +1460,17 @@ def test_admin_can_adjust_credits_with_audit(client, env):
     assert db.query("SELECT action FROM audit WHERE action='credits.adjust'")
 
 
+def test_admin_shows_board_scheduler_and_last_refresh(client, env, monkeypatch):
+    from web import jobs
+
+    register(client, email="boss@example.com")
+    monkeypatch.setattr(jobs, "_scheduler_thread", type("T", (), {"is_alive": lambda self: True})())
+    jobs._remember_refresh("2026-11-15", {"status": "ok", "slate": "2026-11-15", "lines": 12, "attempt": 1})
+    page = client.get("/admin").text
+    assert "Board scheduler: running" in page
+    assert "Last refresh: ok (12 lines)" in page
+
+
 def test_admin_forms_answer_bad_input_with_400_not_a_crash(client, env):
     from web import db
 

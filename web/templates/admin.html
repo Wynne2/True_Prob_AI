@@ -26,6 +26,7 @@
   <section class="panel">
     <h2>System</h2>
     <p>Board: {{ (board.rows | length) if board else 0 }} lines, read {{ board.scanned_at | ago if board else 'never' }}. Arbitrage scan: {{ arb.scanned_at | ago if arb else 'never' }}.</p>
+    <p>Board scheduler: {{ 'running' if health.scheduler else 'off' }}. Last refresh: {% if health.last_refresh_at %}{{ health.last_refresh_status or 'unknown' }}{% if health.last_refresh_lines is not none %} ({{ health.last_refresh_lines }} lines){% endif %}, {{ health.last_refresh_at | ago }}{% else %}never{% endif %}.</p>
     <p>Running jobs: {{ health.running or 'none' }}.</p>
     {% if health.errors %}<p class="flash warn">Errors: {{ health.errors }}</p>{% endif %}
     <h3>Feature switches</h3>
