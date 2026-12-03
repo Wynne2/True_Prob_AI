@@ -1231,10 +1231,17 @@ def test_advisor_run_on_empty_slate_does_not_charge(client, env, monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
     user = register(client)
     write_board(env, rows=[])
+    # UI never offers a charged run while the slate is empty (missing board or 0 rows).
+    empty_ui = client.get("/app/advisor").text
+    assert "No lines posted yet for this slate" in empty_ui
+    assert 'action="/app/advisor/run"' not in empty_ui
+    assert "Run analysis for" not in empty_ui
+    assert "nothing is charged while the slate is empty" in empty_ui
     assert post(client, "/app/advisor/run", band="balanced").status_code == 303
     assert db.balance(user["id"]) == 20
     page = client.get("/app/advisor").text
     assert "No lines posted yet for this slate" in page and "Nothing was charged" in page
+    assert 'action="/app/advisor/run"' not in page
 
 
 def test_failed_advisor_run_is_refunded(env, monkeypatch):

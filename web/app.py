@@ -1207,7 +1207,8 @@ async def advisor(request: Request):
     board = jobs.load_board()
     jobs.reap_advisor_runs(user["id"])
     runs = db.query("SELECT * FROM advisor_runs WHERE user_id=? ORDER BY id DESC LIMIT 10", (user["id"],))
-    return render(request, "advisor.html", user=user, board=board, runs=runs, bands=ADVISOR_BANDS, run=None,
+    return render(request, "advisor.html", user=user, board=board, has_lines=jobs.has_priced_lines(board),
+                  runs=runs, bands=ADVISOR_BANDS, run=None,
                   ai_ready=bool(os.environ.get("OPENAI_API_KEY")), stale=jobs.board_is_stale(board))
 
 
