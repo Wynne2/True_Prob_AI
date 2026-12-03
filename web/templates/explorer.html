@@ -14,7 +14,7 @@
     {% if job.running %}<h2>Scanning today's slate</h2><p>Pulling prices from every venue and pricing each line. This takes a few minutes; the page refreshes itself. Nothing is charged until lines are posted.</p>
     {% elif job.error %}<h2>The scan did not finish</h2><p>{{ job.error }}</p><p>Reload to try again. Nothing was charged.</p>
     {% elif not user.verified_at %}<h2>Confirm your email to start</h2><p>The first scan of the day starts once your email is confirmed. Empty slates are free.</p>
-    {% else %}<h2>No lines posted yet for this slate</h2><p>No pregame games have prices right now. Lines usually appear the morning of game day. Opening the board is not offered while it is empty, and nothing is charged.</p>{% endif %}
+    {% else %}<h2>No lines posted yet for this slate</h2><p>No pregame games have prices right now. Lines usually appear the morning of game day. Opening the board is not offered while it is empty, and nothing is charged.{% if board and board.scanned_at %} Last checked {{ board.scanned_at | ago }} ({{ board.scanned_at | when }}).{% endif %}</p>{% endif %}
   </section>
 {% else %}
   {% if not unlocked %}

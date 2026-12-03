@@ -1003,6 +1003,7 @@ def test_explorer_empty_slate_hides_unlock_offer(client, env):
     assert "Open board for" not in page
     assert 'action="/app/explorer/unlock"' not in page
     assert "Nothing is charged" in page or "nothing is charged" in page
+    assert "Last checked" in page
 
 
 def test_overview_empty_slate_says_board_is_free_until_lines_appear(client, env):
