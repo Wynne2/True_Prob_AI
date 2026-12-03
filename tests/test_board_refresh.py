@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import threading
 import time
 from datetime import date
 
@@ -15,6 +16,7 @@ def board_env(tmp_path, monkeypatch):
     monkeypatch.delenv("THE_ODDS_API_KEY", raising=False)
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.setenv("BOARD_SCHEDULER", "0")
+    monkeypatch.delenv("FEATURE_SCAN", raising=False)  # hermetic vs a shell left over from browser checks
     from web import db, jobs
 
     db.init()
@@ -23,6 +25,8 @@ def board_env(tmp_path, monkeypatch):
     jobs._last_refresh.clear()
     jobs._errors.clear()
     jobs._running.clear()
+    jobs.stop_board_scheduler()
+    jobs._scheduler_thread = None
     return jobs
 
 
@@ -142,20 +146,26 @@ def test_board_scheduler_respects_disable_flag(board_env, monkeypatch):
 def test_board_scheduler_runs_refresh_then_stops(board_env, monkeypatch):
     jobs = board_env
     monkeypatch.setenv("BOARD_SCHEDULER", "1")
+    monkeypatch.delenv("FEATURE_SCAN", raising=False)
     calls = []
     monkeypatch.setattr(jobs, "refresh_board", lambda **kwargs: calls.append("tick") or {"status": "ok"})
     jobs._scheduler_thread = None
     jobs._scheduler_stop.clear()
     ticks = {"n": 0}
+    done = threading.Event()
 
     def wait(_seconds):
         # False → run the body after the boot wait; True on the next wait → exit the loop.
         ticks["n"] += 1
-        return ticks["n"] >= 2
+        if ticks["n"] >= 2:
+            done.set()
+            return True
+        return False
 
     monkeypatch.setattr(jobs._scheduler_stop, "wait", wait)
     assert jobs.start_board_scheduler(interval=1) is True
     assert jobs.start_board_scheduler(interval=1) is False
+    assert done.wait(2), "scheduler loop did not finish"
     deadline = time.time() + 2
     while (jobs._scheduler_thread and jobs._scheduler_thread.is_alive()) and time.time() < deadline:
         time.sleep(0.02)

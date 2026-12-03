@@ -29,6 +29,8 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("STRIPE_PRICE_POWER", "price_power")
     monkeypatch.setenv("ADMIN_EMAILS", "boss@example.com")
     monkeypatch.setenv("BOARD_SCHEDULER", "0")  # tests never start the in-app board loop
+    # A leftover FEATURE_SCAN=0 from a local browser check must not disable board unlock paths.
+    monkeypatch.delenv("FEATURE_SCAN", raising=False)
     monkeypatch.delenv("SMTP_HOST", raising=False)
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     from web import app as webapp, db, jobs, mailer
