@@ -50,6 +50,7 @@
     <p class="big">{{ balance | n }}</p>
     <p>left on the {{ plans[plan].name }} plan.
     {% if reset %}Your balance becomes {{ reset[1] | n }} on {{ reset[0] | day }}{% if plan == 'free' %} (on your first visit from that day){% endif %}.{% endif %}</p>
+    <p class="muted">Empty boards and empty Advisor runs are never charged. Paid plans cancel in the app under Account.</p>
     <a class="btn small ghost" href="/app/account">Usage history</a>
   </section>
 </div>

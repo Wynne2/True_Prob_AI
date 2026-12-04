@@ -1068,6 +1068,8 @@ def test_overview_empty_slate_says_board_is_free_until_lines_appear(client, env)
     assert "Opening a line in the" not in page  # no paid-open nudge while empty
     assert "opening the board is not offered and nothing is charged" in page
     assert "Last checked" in page
+    assert "Empty boards and empty Advisor runs are never charged" in page
+    assert "cancel in the app under Account" in page
     # Preferences shortlist also stays empty without implying a paid board exists.
     post(client, "/app/account/preferences", **{"stats": "points", "teams": "ATL", "min_edge": "1"})
     short = client.get("/app").text
