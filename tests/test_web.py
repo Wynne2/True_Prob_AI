@@ -1036,6 +1036,8 @@ def test_prop_unlock_on_missing_or_empty_board_never_charges(client, env):
 
 def test_explorer_empty_slate_hides_unlock_offer(client, env):
     """A 0-line board file must show the empty state, never an unlock button."""
+    from web import jobs
+
     register(client)
     write_board(env, rows=[])
     page = client.get("/app/explorer").text
@@ -1046,8 +1048,13 @@ def test_explorer_empty_slate_hides_unlock_offer(client, env):
     assert "Last checked" in page
     # Verified customers poll so a scheduled fill appears without a manual reload.
     assert 'http-equiv="refresh" content="60"' in page
-    write_board(env)  # non-empty: stop polling
-    assert 'http-equiv="refresh"' not in client.get("/app/explorer").text
+    jobs._remember_refresh("2026-11-15", {"status": "ok", "slate": "2026-11-15", "lines": 0, "attempt": 1})
+    refreshed = client.get("/app/explorer").text
+    assert "Scheduled refresh ok (0 lines)" in refreshed
+    write_board(env)  # non-empty: stop polling; refresh note only on empty
+    filled = client.get("/app/explorer").text
+    assert 'http-equiv="refresh"' not in filled
+    assert "Scheduled refresh" not in filled
 
 
 def test_overview_empty_slate_says_board_is_free_until_lines_appear(client, env):
@@ -2359,12 +2366,15 @@ def test_warning_flashes_are_announced_as_alerts(client):
     register(client, verify=False)
     app = client.get("/app").text
     assert 'class="flash warn" role="alert"' in app and "Confirm your email" in app
+    assert 'aria-atomic="true"' in app  # whole message announced (WCAG ARIA22)
     post(client, "/app/account/password", current="wrong guess", new="brand new pass 2")
-    assert 'class="flash warn" role="alert"' in client.get("/app/account").text
+    warn = client.get("/app/account").text
+    assert 'class="flash warn" role="alert"' in warn and 'aria-atomic="true"' in warn
     # A successful flash stays polite (status), not an interrupt.
     post(client, "/app/account/sessions", password="correct horse 1")
     page = client.get("/app/account").text
     assert 'class="flash ok" role="status"' in page and "signed out" in page.lower()
+    assert 'aria-atomic="true"' in page
 
 
 def test_pages_are_isolated_from_cross_origin_windows(client):
