@@ -1040,10 +1040,12 @@ async def explorer(request: Request):
         explorer_here = f"/app/explorer?{request.url.query}"
     team_groups = _team_groups(rows[:400]) if params.get("view") == "team" else None
     prefs = db.get_preferences(user["id"])
+    refresh = jobs.load_refresh_status(slate) if not has_lines else None
     return render(request, "explorer.html", user=user, board=board, has_lines=has_lines, job=job, slate=slate,
                   unlocked=unlocked, rows=rows[:400],
                   total=len(rows), mine=mine, q=params, filtered=filtered, explorer_here=explorer_here, watch=watch,
                   team_groups=team_groups, prefs=prefs, prefs_query=_prefs_query(prefs),
+                  refresh=refresh,
                   props=sorted({r["prop"] for r in (board or {}).get("rows", [])}))
 
 
