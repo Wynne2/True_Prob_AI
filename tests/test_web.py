@@ -1519,6 +1519,35 @@ def test_admin_shows_board_scheduler_and_last_refresh(client, env, monkeypatch):
     failed = client.get("/admin").text
     assert "Last refresh: error" in failed and "RuntimeError: feed down" in failed
     assert client.get("/healthz").json()["jobs"]["last_refresh_error"] == "RuntimeError: feed down"
+    assert 'action="/admin/refresh-board"' in failed and "Refresh board now" in failed
+
+
+def test_admin_can_force_board_refresh_free_odds_only(client, env, monkeypatch):
+    """Admin refresh-board runs jobs.refresh_board(force=True); customers cannot."""
+    from web import db, jobs
+
+    boss = register(client, email="boss@example.com")
+    called = []
+    monkeypatch.setattr(jobs, "refresh_board",
+                        lambda force=False: called.append({"force": force})
+                        or {"status": "ok", "slate": "2026-11-15", "lines": 4, "attempt": 1})
+    page = client.get("/admin").text
+    assert 'action="/admin/refresh-board"' in page and "Refresh board now" in page
+    assert post(client, "/admin/refresh-board").status_code == 303
+    assert called == [{"force": True}]
+    assert "Board refresh ok (4 lines)" in client.get("/admin").text
+    assert db.query("SELECT action FROM audit WHERE action='board.refresh'")
+
+    # Scan off: refuse without calling refresh.
+    db.set_flag(boss["id"], "scan", False)
+    assert post(client, "/admin/refresh-board").status_code == 303
+    assert len(called) == 1
+    assert "Board scans are switched off" in client.get("/admin").text
+
+    # Customers get a 404 (admin is not advertised).
+    register(client, email="cust@example.com")
+    assert post(client, "/admin/refresh-board").status_code == 404
+    assert len(called) == 1
 
 
 def test_admin_forms_answer_bad_input_with_400_not_a_crash(client, env):

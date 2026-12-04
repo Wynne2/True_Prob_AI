@@ -29,6 +29,9 @@
     <p>Board scheduler: {{ 'running' if health.scheduler else 'off' }}. Last refresh: {% if health.last_refresh_at %}{{ health.last_refresh_status or 'unknown' }}{% if health.last_refresh_lines is not none %} ({{ health.last_refresh_lines }} lines){% endif %}, {{ health.last_refresh_at | ago }}{% if health.last_refresh_error %}: {{ health.last_refresh_error }}{% endif %}{% else %}never{% endif %}.</p>
     <p>Running jobs: {{ health.running or 'none' }}.</p>
     {% if health.errors %}<p class="flash warn">Errors: {{ health.errors }}</p>{% endif %}
+    <form method="post" action="/admin/refresh-board" class="inline-row"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="btn small ghost" {% if not flags.scan %}disabled{% endif %}>Refresh board now</button>
+      <span class="muted">Force a free-odds rebuild (Kalshi/Polymarket). No Odds API, OpenAI or grading.</span></form>
     <h3>Feature switches</h3>
     {% for k, v in flags.items() %}
     <form method="post" action="/admin/flag" class="inline-row"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="key" value="{{ k }}"><input type="hidden" name="value" value="{{ '0' if v else '1' }}">

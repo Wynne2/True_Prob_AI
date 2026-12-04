@@ -1594,6 +1594,20 @@ async def admin_action(request: Request):
         elif body:
             db.execute("INSERT INTO announcements (body, created_at) VALUES (?,?)", (body, time.time()))
         db.audit(admin_user["id"], "announcement", detail=body or f"hide {form.get('hide')}")
+    elif action == "refresh-board":
+        # Manual fill for empty production boards; free odds only (same path as the scheduler).
+        if not db.flag("scan"):
+            flash(request, "Board scans are switched off. Nothing was run.", "warn")
+        else:
+            result = await run_in_threadpool(jobs.refresh_board, force=True)
+            db.audit(admin_user["id"], "board.refresh",
+                     detail=f"{result.get('status')}:{result.get('lines', result.get('error', ''))}"[:200])
+            if result.get("status") in {"ok", "skipped", "busy"}:
+                lines = result.get("lines")
+                suffix = f" ({lines} lines)" if lines is not None else ""
+                flash(request, f"Board refresh {result.get('status')}{suffix}.")
+            else:
+                flash(request, f"Board refresh failed: {result.get('error') or result.get('status')}.", "warn")
     else:
         raise HTTPException(404)
     return RedirectResponse("/admin", 303)
