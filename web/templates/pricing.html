@@ -35,7 +35,7 @@
     {% elif plan == key %}
       <p class="muted">Your current plan</p>
     {% elif plan != 'free' %}
-      <form method="post" action="/billing/portal"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost">Change plan in billing</button></form>
+      <form method="post" action="/billing/portal"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost">Cancel or change plan</button></form>
     {% elif not user.verified_at %}
       <p class="muted">Confirm your email to subscribe.</p>
     {% else %}
@@ -63,7 +63,7 @@
       <tr><td>Arbitrage terminal</td><td>{{ costs.arbitrage }}</td><td>All scans for the day</td></tr>
     </tbody>
   </table>
-  <p class="muted">You see the cost before anything is charged, every charge shows what it cost and what is left, and reopening something you already unlocked is free. When you run out, nothing is charged automatically and there are no overage fees. Credits reset at the start of each period, do not roll over and have no cash value. Paid plans renew monthly until you cancel; cancel any time in Account &gt; Manage billing, keep your plan until the period ends, and we email a cancellation confirmation. See the <a href="/legal/subscription">subscription</a> and <a href="/legal/refunds">refund</a> policies.</p>
+  <p class="muted">You see the cost before anything is charged, every charge shows what it cost and what is left, and reopening something you already unlocked is free. When you run out, nothing is charged automatically and there are no overage fees. Credits reset at the start of each period, do not roll over and have no cash value. Paid plans renew monthly until you cancel; cancel any time in the app under Account &gt; Cancel or change plan (no support email required), keep your plan until the period ends, and we email a cancellation confirmation. See the <a href="/legal/subscription">subscription</a> and <a href="/legal/refunds">refund</a> policies.</p>
 </section>
 <section class="band faq">
   <h2>Questions</h2>

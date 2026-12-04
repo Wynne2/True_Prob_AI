@@ -279,10 +279,15 @@ def test_pricing_translates_credits_into_usage(client, env):
     assert "Not offered (and not charged) when the slate has 0 lines" in page
     assert "Refused without charge when the slate is empty" in page
     assert "email a cancellation confirmation" in page
+    assert "no support email required" in page
+    assert "Cancel or change plan" in page or "Account &gt; Cancel or change plan" in page
     credits_answer = dict(content.FAQ)["What are credits?"]
     assert all(f"costs {db.COSTS[k]}" in credits_answer for k in ("prop", "board", "advisor", "arbitrage"))
     assert "no lines posted yet" in credits_answer.lower()
     assert "nothing is charged" in credits_answer.lower()
+    cancel_answer = dict(content.FAQ)["Can I cancel?"]
+    assert "No support email is required" in cancel_answer
+    assert "Cancel or change plan" in cancel_answer
 
 
 def test_credit_counts_of_a_thousand_or_more_have_a_thousands_separator(client, env):
@@ -1429,7 +1434,10 @@ def test_subscription_lifecycle(client, env, monkeypatch):
     assert db.effective_plan(u) == "pro" and db.balance(u["id"]) == 200
     assert send_event(client, paid).json()["result"] == "duplicate"     # Stripe retries
     assert db.balance(u["id"]) == 200
-    assert "Pro" in client.get("/app/account").text
+    account = client.get("/app/account").text
+    assert "Pro" in account
+    assert "Cancel or change plan" in account and "no support email required" in account
+    assert "Manage billing" not in account
 
     # Renewal: a new invoice starts a new period without rollover.
     db.spend(u["id"], "board", "day1")

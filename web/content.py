@@ -52,8 +52,9 @@ FAQ = [
      "so, and everything you already opened stays open for its day. You get a fresh allowance when your period "
      "resets, or straight away if you subscribe to a paid plan."),
     ("Can I cancel?",
-     "Yes, any time, from Account > Manage billing. You keep your plan until the end of the period you paid for, "
-     "and you are not charged again."),
+     "Yes, any time, in the app: Account > Cancel or change plan opens the billing portal. No support email is "
+     "required to cancel. You keep your plan until the end of the period you paid for, you are not charged again, "
+     "and we email a cancellation confirmation."),
     ("Is arbitrage risk-free?",
      "No. Two venues can settle the same-looking question differently, prices move between the two orders, and "
      "an order may fill only partly. The terminal separates pairs whose both sides can be bought now from "
@@ -258,8 +259,8 @@ until you cancel. The price and renewal terms are shown at checkout before you p
 
 ## How to cancel
 
-Go to Account, choose Manage billing, then Cancel plan. It takes under a minute online and you do not need to
-contact us. You can also email support and we will cancel for you.
+Go to Account, choose Cancel or change plan, then cancel in the billing portal. It takes under a minute in the
+app and you do not need to email support. You can also email support and we will cancel for you.
 
 ## What happens when you cancel
 
@@ -274,8 +275,8 @@ credits are returned automatically.
 
 ## Changing plans
 
-Upgrades and downgrades are made in Manage billing. An upgrade takes effect straight away and the price
-difference is prorated. A downgrade applies from the next renewal.
+Upgrades and downgrades are made under Cancel or change plan (the billing portal). An upgrade takes effect
+straight away and the price difference is prorated. A downgrade applies from the next renewal.
 
 ## Failed payments
 

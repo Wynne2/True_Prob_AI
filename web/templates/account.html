@@ -17,8 +17,8 @@
       <p>{{ plans.free.credits }} credits every 30 days.</p>
     {% endif %}
     {% if user.stripe_customer_id and billing_on %}
-      <form method="post" action="/billing/portal"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn">Manage billing</button></form>
-      <p class="muted">Change or cancel your plan, update your card, and download invoices and receipts.</p>
+      <form method="post" action="/billing/portal"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn">Cancel or change plan</button></form>
+      <p class="muted">Cancel or change your plan in the app (no support email required), update your card, and download invoices and receipts. We email a cancellation confirmation.</p>
     {% elif plan == 'free' %}<a class="btn" href="/pricing">See paid plans</a>{% endif %}
   </section>
   <section class="panel">
