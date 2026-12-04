@@ -1514,6 +1514,12 @@ def test_admin_shows_board_scheduler_and_last_refresh(client, env, monkeypatch):
     assert "Board scheduler: running" in page
     assert "Last refresh: ok (12 lines)" in page
 
+    jobs._remember_refresh("2026-11-15", {"status": "error", "slate": "2026-11-15",
+                                          "error": "RuntimeError: feed down", "attempts": 3})
+    failed = client.get("/admin").text
+    assert "Last refresh: error" in failed and "RuntimeError: feed down" in failed
+    assert client.get("/healthz").json()["jobs"]["last_refresh_error"] == "RuntimeError: feed down"
+
 
 def test_admin_forms_answer_bad_input_with_400_not_a_crash(client, env):
     from web import db
@@ -2549,6 +2555,7 @@ def test_internal_board_refresh_requires_secret(client, env, monkeypatch):
     jobs_health = client.get("/healthz").json()["jobs"]
     assert "board_lines" in jobs_health and "scheduler" in jobs_health
     assert "last_refresh_status" in jobs_health and "last_refresh_lines" in jobs_health
+    assert "last_refresh_error" in jobs_health
 
 
 def test_health_check_says_503_in_json_when_the_database_is_down(client, env, monkeypatch):

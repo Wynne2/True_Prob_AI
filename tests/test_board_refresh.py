@@ -82,7 +82,15 @@ def test_refresh_status_persists_for_health_after_restart(board_env, monkeypatch
     assert health["last_refresh_status"] == "ok"
     assert health["last_refresh_lines"] == 2
     assert health["last_refresh_at"] == saved["at"]
+    assert health["last_refresh_error"] is None
     assert jobs.last_board_refresh("2026-12-02") == saved["at"]
+
+    jobs._remember_refresh("2026-12-02", {"status": "error", "slate": "2026-12-02",
+                                          "error": "RuntimeError: feed down", "attempts": 3})
+    jobs._last_refresh.clear()
+    failed = jobs.health()
+    assert failed["last_refresh_status"] == "error"
+    assert failed["last_refresh_error"] == "RuntimeError: feed down"
 
 
 def test_refresh_board_writes_when_stale_or_missing(board_env, monkeypatch):

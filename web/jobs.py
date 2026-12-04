@@ -127,6 +127,9 @@ def health(details: bool = False) -> dict:
             last_at = float(refresh["at"])
         except (TypeError, ValueError):
             last_at = None
+    err = refresh.get("error")
+    if err is not None:
+        err = str(err)[:300]
     out = {
         "running": {k: int(time.time() - v) for k, v in _running.items()},
         "errors": dict(_errors) if details else sorted(_errors),
@@ -137,6 +140,8 @@ def health(details: bool = False) -> dict:
         "last_refresh_at": last_at,
         "last_refresh_status": refresh.get("status"),
         "last_refresh_lines": refresh.get("lines"),
+        # Survives restart via {slate}.refresh.json so ops see why a scheduled fill failed.
+        "last_refresh_error": err if refresh.get("status") == "error" else None,
         "scheduler": bool(_scheduler_thread and _scheduler_thread.is_alive()),
     }
     return out
