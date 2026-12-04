@@ -264,6 +264,11 @@ def test_public_pages_publish_breadcrumb_json_ld(client):
             ("Home", "http://testserver/"),
             (page["title"], f"http://testserver/legal/{slug}"),
         ], slug
+        body = client.get(f"/legal/{slug}").text
+        assert 'class="crumbs"' in body and 'aria-label="Breadcrumb"' in body, slug
+        assert re.search(
+            rf'class="crumbs"[^>]*>.*Home.*aria-current="page">{re.escape(page["title"])}',
+            body, re.S), slug
     assert "BreadcrumbList" not in client.get("/").text  # home is the trail root, not a crumb page
 
 
