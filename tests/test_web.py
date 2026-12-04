@@ -1002,6 +1002,28 @@ def test_empty_board_unlock_never_charges_credits(client, env):
     assert "Open board for" not in empty_rows
 
 
+def test_prop_unlock_on_missing_or_empty_board_never_charges(client, env):
+    """Direct /app/prop/.../unlock must refuse without spending when the line (or board) is gone."""
+    from web import db
+
+    user = register(client)
+    assert db.balance(user["id"]) == 20
+    # No board file: invented id cannot be bought.
+    missing = post(client, "/app/prop/ghost/unlock")
+    assert missing.status_code == 303
+    assert missing.headers["location"].startswith("/app/explorer")
+    assert "Nothing was charged" in client.get("/app/explorer").text
+    assert db.balance(user["id"]) == 20
+    assert not db.query("SELECT 1 FROM unlocks WHERE user_id=?", (user["id"],))
+    # 0-line snapshot: same refusal (no priced line to open).
+    write_board(env, rows=[])
+    empty = post(client, "/app/prop/p0/unlock")
+    assert empty.status_code == 303
+    assert "Nothing was charged" in client.get(empty.headers["location"]).text
+    assert db.balance(user["id"]) == 20
+    assert not db.is_unlocked(user["id"], "prop", "2026-11-15:p0")
+
+
 def test_explorer_empty_slate_hides_unlock_offer(client, env):
     """A 0-line board file must show the empty state, never an unlock button."""
     register(client)

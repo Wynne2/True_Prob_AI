@@ -1132,8 +1132,11 @@ async def unlock_prop(request: Request):
     if redirect:
         return redirect
     board, row = _find_prop(request.path_params["pid"])
+    # Missing or empty slate: never spend. Flash (not 404) so "Nothing was charged" is visible —
+    # on_error replaces 404 detail with a generic address message.
     if row is None:
-        raise HTTPException(404, "That line is no longer on today's board. Nothing was charged.")
+        flash(request, "That line is no longer on today's board. Nothing was charged.", "warn")
+        return RedirectResponse(_safe_explorer_path(form.get("from")), 303)
     back = _safe_explorer_path(form.get("from"))
     result = db.spend(user["id"], "prop", f"{board['slate']}:{row['id']}",
                       f"Analysis: {row['player']} {row['prop']} {row['side']} {row['line']:g}")
