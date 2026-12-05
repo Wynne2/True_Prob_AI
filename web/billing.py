@@ -64,7 +64,10 @@ def create_checkout(user, plan: str, base_url: str) -> str:
 
 
 def create_portal(user, base_url: str) -> str:
-    return _client().billing_portal.Session.create(customer=user["stripe_customer_id"], return_url=f"{base_url}/app/account")["url"]
+    return _client().billing_portal.Session.create(
+        customer=user["stripe_customer_id"],
+        return_url=f"{base_url}/app/account?portal=back",
+    )["url"]
 
 
 def cancel_now(user) -> None:

@@ -1278,6 +1278,9 @@ async def account(request: Request):
     if request.query_params.get("checkout") == "done":
         flash(request, "Thanks. Your plan and credits appear here as soon as the payment is confirmed (usually within a minute).")
         return RedirectResponse("/app/account", 303)
+    if request.query_params.get("portal") == "back":
+        flash(request, "Back from billing. Plan changes show here once Stripe confirms them.")
+        return RedirectResponse("/app/account", 303)
     security = db.query(f"SELECT action, at FROM audit WHERE actor_id=? AND action IN ({','.join('?' * len(SECURITY_EVENTS))}) "
                         "ORDER BY id DESC LIMIT 10", (user["id"], *SECURITY_EVENTS))
     history, after = [], db.balance(user["id"])
