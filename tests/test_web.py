@@ -875,6 +875,8 @@ def test_password_reset_is_single_use_and_ends_sessions(client):
     other.post("/login", data={"csrf": _csrf(other, "/login"), "email": "ann@example.com", "password": "correct horse 1"})
     assert other.get("/app", follow_redirects=False).status_code == 200
     token = db.make_token(user["id"], "reset", 3600)
+    form = client.get(f"/reset?token={token}").text
+    assert "signs out every device" in form.lower() and "sign in again" in form.lower()
     assert reset_post(client, token, "brand new pass 2").status_code == 303
     assert reset_post(client, token, "again again 3").status_code == 400
     assert other.get("/app", follow_redirects=False).status_code == 303   # old session signed out
