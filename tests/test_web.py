@@ -2402,6 +2402,18 @@ def test_pages_are_isolated_from_cross_origin_windows(client):
         assert h["Cross-Origin-Resource-Policy"] == "same-origin", path
 
 
+def test_hsts_only_when_production_serves_https(client, monkeypatch):
+    from web import app as webapp
+
+    monkeypatch.setattr(webapp, "PRODUCTION", True)
+    # TestClient is http://testserver — production alone must not set HSTS.
+    assert "Strict-Transport-Security" not in client.get("/").headers
+    https = client.get("/", headers={"X-Forwarded-Proto": "https"})
+    assert https.headers["Strict-Transport-Security"] == "max-age=31536000; includeSubDomains"
+    monkeypatch.setattr(webapp, "PRODUCTION", False)
+    assert "Strict-Transport-Security" not in client.get("/", headers={"X-Forwarded-Proto": "https"}).headers
+
+
 def test_permissions_policy_disables_sensors_and_payment_apis(client):
     # Research UI never needs these; leaving them on widens the XSS blast radius (OWASP headers).
     policy = client.get("/").headers["Permissions-Policy"]

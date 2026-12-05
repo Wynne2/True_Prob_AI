@@ -1651,7 +1651,10 @@ class SecurityHeaders(BaseHTTPMiddleware):
         if request.url.path.startswith(PRIVATE_PREFIXES):
             # Meta noindex already from PRIVATE_PREFIXES; header reaches crawlers that skip HTML.
             response.headers["X-Robots-Tag"] = "noindex"
-        if PRODUCTION:
+        # HSTS only on real HTTPS (scheme or Render's X-Forwarded-Proto). A mis-set
+        # APP_ENV=production over plain HTTP must not advertise HSTS.
+        proto = (request.headers.get("x-forwarded-proto") or request.url.scheme or "").split(",")[0].strip().lower()
+        if PRODUCTION and proto == "https":
             response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         if request.url.path.startswith(PRIVATE_PREFIXES):
             response.headers["Cache-Control"] = "no-store"
