@@ -1236,12 +1236,13 @@ def test_free_allowance_copy_comes_from_the_plan(client, env, monkeypatch):
 def test_pricing_search_description_comes_from_the_plans(client, env, monkeypatch):
     from web import db
 
-    want = ("Free (20 credits), Pro ($29/month, 200 credits) and Power ($79/month, 1,000 credits) plans for True Prob AI, "
-            "an NBA player-prop research tool for adults 21+. Credits reset each period and have no cash value; cancel any time.")
+    want = ("Free, Pro ($29/mo) and Power ($79/mo) for True Prob AI NBA props research. "
+            "Adults 21+. Cancel any time; credits have no cash value.")
     page = client.get("/pricing").text
     assert f'<meta name="description" content="{want}">' in page and f'<meta property="og:description" content="{want}">' in page
+    assert len(want) <= 160  # SERP snippets truncate around here
     monkeypatch.setitem(db.PLANS, "pro", {**db.PLANS["pro"], "price": 35})
-    assert "Pro ($35/month, 200 credits)" in client.get("/pricing").text
+    assert "Pro ($35/mo)" in client.get("/pricing").text
 
 
 def test_insufficient_credits_charge_nothing(client, env):
