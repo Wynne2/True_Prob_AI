@@ -45,8 +45,9 @@ FAQ = [
      f"Credits are usage units for this service. Opening one line's analysis costs {COSTS['prop']} credit, the full "
      f"board for a day costs {COSTS['board']}, an AI Advisor analysis costs {COSTS['advisor']} and the arbitrage "
      f"terminal costs {COSTS['arbitrage']} a day. Opening something you already unlocked is free. If today's slate "
-     "has no lines posted yet, opening the board is not offered and nothing is charged. Credits reset "
-     "each billing period, do not roll over, and have no cash value."),
+     "has no lines posted yet, opening the board is not offered and nothing is charged; the AI Advisor is also "
+     "refused without charge while the slate is empty, and a failed or empty Advisor analysis is refunded "
+     "automatically. Credits reset each billing period, do not roll over, and have no cash value."),
     ("What happens when I run out of credits?",
      "Nothing is charged automatically and there are no overage fees. Actions that need credits stop and tell you "
      "so, and everything you already opened stays open for its day. You get a fresh allowance when your period "

@@ -290,6 +290,8 @@ def test_pricing_translates_credits_into_usage(client, env):
     assert all(f"costs {db.COSTS[k]}" in credits_answer for k in ("prop", "board", "advisor", "arbitrage"))
     assert "no lines posted yet" in credits_answer.lower()
     assert "nothing is charged" in credits_answer.lower()
+    assert "AI Advisor is also refused without charge" in credits_answer
+    assert "failed or empty Advisor analysis is refunded" in credits_answer
     cancel_answer = dict(content.FAQ)["Can I cancel?"]
     assert "No support email is required" in cancel_answer
     assert "Cancel or change plan" in cancel_answer
@@ -1453,6 +1455,10 @@ def test_subscription_lifecycle(client, env, monkeypatch):
     assert "Pro" in account
     assert "Cancel or change plan" in account and "no support email required" in account
     assert "Manage billing" not in account
+    assert "We will charge $29 on that date unless you cancel" in account
+
+    # Portal return flash (create_portal return_url lands here).
+    assert "Back from billing" in client.get("/app/account?portal=back").text
 
     # Renewal: a new invoice starts a new period without rollover.
     db.spend(u["id"], "board", "day1")
@@ -2551,7 +2557,7 @@ def test_paid_buttons_say_when_the_balance_is_short_before_anyone_clicks(client,
     assert re.search(r"<button class=\"btn\" disabled>Open board for 5 credits", explorer)
     assert "when your balance becomes 20" in explorer
     line = client.get("/app/prop/p0").text
-    assert "You have 2." in line and "This needs" not in line
+    assert "You have 2. After this: 1 left." in line and "This needs" not in line
     assert not re.search(r"<button class=\"btn\" disabled>Open for 1 credit", line)
     advisor = client.get("/app/advisor").text
     assert "This needs 3 credits and you have 2." in advisor and "need=advisor" in advisor
@@ -2562,7 +2568,7 @@ def test_paid_buttons_say_when_the_balance_is_short_before_anyone_clicks(client,
         "depth_checked": 0, "maker_pairs": 0, "book_errors": 0}}), encoding="utf-8")
     assert "This needs 5 credits and you have 2." in client.get("/app/arbitrage").text
     db.adjust_credits(user["id"], user["id"], 10, "test")
-    assert "You have 12. Refunded automatically if it fails." in client.get("/app/advisor").text
+    assert "You have 12. After this: 9 left. Refunded automatically if it fails." in client.get("/app/advisor").text
     assert "This needs" not in client.get("/app/explorer").text
 
 
