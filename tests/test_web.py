@@ -1724,6 +1724,8 @@ def test_explorer_and_arbitrage_render_real_rows(client, env):
         "depth_checked": 3, "maker_pairs": 0, "book_errors": 0}}), encoding="utf-8")
     page = client.get("/app/arbitrage").text
     assert "Open for 5 credits" in page
+    assert "This scan has 0 fillable and 0 real-but-small pairs" in page
+    assert "opening still costs 5 credits" in page
     post(client, "/app/arbitrage/unlock")
     assert "None right now" in client.get("/app/arbitrage").text and db.balance(user["id"]) == 10
 
