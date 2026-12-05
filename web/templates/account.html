@@ -10,7 +10,7 @@
     {% if plan != 'free' %}
       <p>${{ plans[plan].price }} a month, {{ plans[plan].credits }} credits per period.
       {% if user.cancel_at_period_end %}Cancelled: it stays active until {{ user.period_end | when }} and will not renew.
-      {% elif user.period_end %}Renews on {{ user.period_end | when }}.{% endif %}</p>
+      {% elif user.period_end %}Renews on {{ user.period_end | when }}. We will charge ${{ plans[plan].price }} on that date unless you cancel.{% endif %}</p>
     {% elif user.plan != 'free' and user.sub_status %}
       <p class="flash warn">Your {{ plans[user.plan].name }} subscription is {{ user.sub_status | replace('_', ' ') }}. Update your payment method in billing to restore it.</p>
     {% else %}
