@@ -667,6 +667,13 @@ def test_free_credits_and_verification_gate(client, env):
 
     user = register(client, verify=False)
     assert db.balance(user["id"]) == 20 and not user["verified_at"]
+    # One-shot flash after create (persistent banner remains until confirmed).
+    first = client.get("/app").text
+    assert "Account created. Confirm the link we sent to ann@example.com" in first
+    assert "check spam" in first.lower()
+    # Flash is consumed on first read; banner still names confirm.
+    app = client.get("/app").text
+    assert "Confirm your email" in app and "Account created" not in app
     write_board(env)
     r = post(client, "/app/prop/p0/unlock")
     assert r.headers["location"] == "/app/account"      # unconfirmed email cannot spend

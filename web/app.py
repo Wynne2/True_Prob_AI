@@ -793,6 +793,7 @@ async def register(request: Request):
     db.audit(uid, "user.register")
     if not mailer.configured() and not PRODUCTION:
         request.session["dev_verify"] = link  # local development has no mail server
+    flash(request, f"Account created. Confirm the link we sent to {email} (check spam if it is missing).")
     return RedirectResponse("/app", 303)
 
 
