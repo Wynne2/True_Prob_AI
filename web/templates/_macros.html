@@ -3,7 +3,7 @@
 {# Next to a paid button: the balance, or the shortfall and what to do about it before anyone clicks. #}
 {% macro afford(kind, costs, balance, reset=none, extra="") %}
 {% if balance < costs[kind] %}<small class="short">This needs {{ costs[kind] }} credit{{ 's' if costs[kind] != 1 }} and you have {{ balance | n }}. <a href="/pricing?need={{ kind }}">See plans</a>{% if reset %} or wait until {{ reset[0] | day }}, when your balance becomes {{ reset[1] | n }}{% endif %}.</small>
-{% else %}<small>You have {{ balance | n }}.{{ ' ' ~ extra if extra }}</small>{% endif %}
+{% else %}<small>You have {{ balance | n }}. After this: {{ (balance - costs[kind]) | n }} left.{{ ' ' ~ extra if extra }}</small>{% endif %}
 {% endmacro %}
 
 {# The probability rail. Default scale 0-100%; zoom=True fits a window around the values (labelled ticks). #}
