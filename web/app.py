@@ -19,7 +19,7 @@ import secrets
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote, urlencode
 
@@ -715,16 +715,18 @@ async def sitemap(request: Request):
     urls = [("/", None), ("/pricing", None), ("/performance", performance_lastmod())] + [
         (f"/legal/{s}", legal_day) for s in content.LEGAL]
     # Public day recaps: one URL per graded date the index links to (summary only; skip huge row loads).
+    # lastmod is the graded file's mtime (UTC day), so a regrade bumps the sitemap date.
     for path in sorted((db.ROOT / "data" / "predictions").glob("????-??-??.graded.json")):
         day = path.name[:10]
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
             continue
         try:
             decided = ((json.loads(path.read_text(encoding="utf-8")).get("summary") or {}).get("all") or {}).get("decided")
+            mod = datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc).date().isoformat()
         except (OSError, ValueError):
             continue
         if decided:
-            urls.append((f"/performance/{day}", day))
+            urls.append((f"/performance/{day}", mod))
     body = "".join(f"<url><loc>{base_url(request)}{u}</loc>{f'<lastmod>{d}</lastmod>' if d else ''}</url>" for u, d in urls)
     return Response(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>',
                     media_type="application/xml")

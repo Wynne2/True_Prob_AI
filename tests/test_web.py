@@ -345,8 +345,10 @@ def test_sitemap_dates_only_the_page_whose_change_date_is_known(client, env, mon
     dated = {u.find("s:loc", ns).text.split("testserver")[1]: u.find("s:lastmod", ns) for u in urls}
     # Index lastmod is the newest graded filename (including no-finals); day URLs need decided lines.
     assert dated["/performance"].text == "2026-11-08"
-    assert dated["/performance/2026-11-04"].text == "2026-11-04"
-    assert dated["/performance/2026-11-06"].text == "2026-11-06"
+    # Day lastmod is the graded file's UTC mtime day (regrades bump it), not the slate date.
+    today = __import__("datetime").datetime.now(__import__("datetime").timezone.utc).date().isoformat()
+    assert dated["/performance/2026-11-04"].text == today
+    assert dated["/performance/2026-11-06"].text == today
     assert "/performance/2026-11-08" not in dated and "/performance/2026-11-09" not in dated
     legal_day = __import__("datetime").datetime.strptime(content._UPDATED, "%B %d, %Y").date().isoformat()
     assert dated["/legal/terms"].text == legal_day
