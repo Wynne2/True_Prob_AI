@@ -1,6 +1,6 @@
 # True Prob AI: launch readiness
 
-Status as of 2026-12-05 (first written 2026-11-15; daily changes are in `docs/daily/`). "Done" means built and covered by automated tests or a recorded browser run.
+Status as of 2026-12-06 (first written 2026-11-15; daily changes are in `docs/daily/`). "Done" means built and covered by automated tests or a recorded browser run.
 "Blocked" means it needs something only the owner can provide (an approval, a credential, a lawyer).
 
 ## What a customer can do today (local or once deployed)
@@ -9,57 +9,62 @@ Visit the landing page (positioning line "We do the math. You make the call."; s
 "Open the app" instead of sign-up; landing and FAQ mention shortlist CSV and day-result filters, and
 that empty slates are not charged; FAQ credits also say empty Advisor runs are refused free and
 failed/empty Advisor analyses are refunded; FAQ cancel says cancel is in-app with no support email
-required), read pricing, performance and legal pages (each with BreadcrumbList JSON-LD and visible
+required; FAQ also covers what happens if a charge appears after cancel, including that credits have
+no cash value), read pricing, performance and legal pages (each with BreadcrumbList JSON-LD and visible
 breadcrumbs on Pricing, Performance, day pages and every legal page; Pricing meta description stays
-under ~160 characters with plan names/prices, 21+ and cancel; Pricing also states that empty boards
-and empty Advisor runs are never charged and that cancelling emails a confirmation; legal sitemap
-entries carry lastmod from the pages' "Last updated" date; each graded date also has a public
-`/performance/{date}` recap with prev/next graded-night links, a win/loss/void table filter that
-leaves day totals and CSV complete, linked from Overview and the index, and listed in the sitemap
-with lastmod from the graded file's mtime), register (21+ and region check, terms acceptance; a
-one-shot flash names the confirm-email address and spam folder), confirm their email, get 20 free
-credits, open single lines (1 credit; unlock afford copy shows balance after the charge; a missing
-or empty-slate unlock redirects with "Nothing was charged" and never spends) or the whole day's
-board (5; unlocking keeps any explorer filters they had on; a slate with 0 lines never offers or
-charges a board unlock and shows "No lines posted yet for this slate", with last-checked time and
-last scheduled-refresh status when available; verified explorers on an empty slate refresh so a
-scheduled fill appears), open a line's why-matchup panel (opponent pace, defense ranks, recent
-minutes when the board carries them; unlocked lines without context say so), group the explorer by
-team with jump links to each team, search several teams at once in the explorer (space-separated
-tokens), filter the explorer to only their watchlist, apply saved research preferences (markets,
-teams and gap threshold) as explorer filters once the board is open, open matching shortlist lines
-in the explorer from Overview, open a line from a filtered explorer or shortlist and return to the
-same shortlist, run AI Advisor analyses (3, refunded if they fail; refused without charge when the
-slate is empty, and the run form is hidden while empty), open the arbitrage terminal (5 per day;
-the unlock panel names fillable and near counts before the charge, including when both are 0), keep
-a watchlist (downloadable as a CSV of player names; Overview watch hits show gap once unlocked),
-save or clear research preferences (stats, teams, minimum gap) that build a daily Overview shortlist
-with gaps locked until unlock, download that shortlist as CSV (gap column Locked until unlock; email
-alerts for that shortlist are not built), see their full credit history (with the balance after each
-row, and as a CSV that Excel opens as UTF-8; unchanged credit, watchlist, shortlist and account JSON
-downloads answer with 304; Account nudges until the first charge, names the dollar amount of the
-next renewal unless cancelled, flashes after returning from the Stripe portal, Overview credits note
-empty boards/Advisor are never charged, and Getting started does not push a paid open while the
-slate is empty), change their password (typed twice, with password-manager-friendly field ids, Show
-toggles, and spellcheck/autocapitalize off so Show-as-text stays uncorrected; sign-in and reset use
-the same; the email-reset form discloses that saving a new password signs out every device), sign
-out other devices, see that sessions end after 7 days without activity (cookie max-age still 14
-days), see recent sign-ins and security changes, download all their data as JSON and delete their
-account. New accounts see a Getting started checklist (including save research preferences) on
-Overview until they finish it. Anyone can download every graded line on `/performance` as CSV (one
-file per date, or every date in one file; UTF-8 with BOM; an unchanged file answers a repeat
-download with an empty 304), open a per-date recap of every line with pre-game probability next to
-the result, see the newest graded date at the top of the page, and see which saved boards are not
-graded yet. Empty performance cells name "no data" for screen readers. Missing pages offer links to
-Performance, Pricing and Sign in. Private paths (`/app`, `/admin`, `/billing`, auth and recovery)
-send `X-Robots-Tag: noindex`; sign-in, register, forgot and `/internal` are also listed in
-`robots.txt` Disallow. HSTS is sent only when production traffic is HTTPS (scheme or
-`X-Forwarded-Proto`). With Stripe keys set they can subscribe, receive plan credits automatically
-from the `invoice.paid` webhook, cancel or change plan in Stripe's portal from Account (button
-labelled Cancel or change plan; no support email required; return flashes on Account), and drop
-back to Free when the subscription ends. Production boards refresh on a schedule from free
-prediction-market feeds (in-app scheduler; refresh status and errors persisted for `/healthz` and
-Admin; Admin can force a free-odds refresh; optional Render cron needs owner secrets).
+under ~160 characters with plan names/prices, 21+ and cancel; public pages also set twitter:title and
+twitter:description; Pricing also states that empty boards and empty Advisor runs are never charged
+and that cancelling emails a confirmation; legal sitemap entries carry lastmod from the pages' "Last
+updated" date; each graded date also has a public `/performance/{date}` recap with prev/next
+graded-night links, a win/loss/void table filter that leaves day totals and CSV complete, linked from
+Overview and the index, and listed in the sitemap with lastmod from the graded file's mtime),
+register (21+ and region check, terms acceptance; a one-shot flash names the confirm-email address
+and spam folder), confirm their email, get 20 free credits, open single lines (1 credit; unlock
+afford copy shows balance after the charge; a missing or empty-slate unlock redirects with "Nothing
+was charged" and never spends) or the whole day's board (5; unlocking keeps any explorer filters
+they had on; a slate with 0 lines never offers or charges a board unlock and shows "No lines posted
+yet for this slate", with last-checked time and last scheduled-refresh status when available;
+verified explorers on an empty slate refresh so a scheduled fill appears), open a line's why-matchup
+panel (opponent pace, defense ranks, recent minutes when the board carries them; unlocked lines
+without context say so), group the explorer by team with jump links to each team, search several
+teams at once in the explorer (space-separated tokens), filter the explorer to only their watchlist,
+apply saved research preferences (markets, teams and gap threshold) as explorer filters once the
+board is open, open matching shortlist lines in the explorer from Overview, open a line from a
+filtered explorer or shortlist and return to the same shortlist, run AI Advisor analyses (3,
+refunded if they fail; refused without charge when the slate is empty, and the run form is hidden
+while empty), open the arbitrage terminal (5 per day; the unlock panel names fillable and near
+counts before the charge, including when both are 0), keep a watchlist (downloadable as a CSV of
+player names; Overview watch hits show gap once unlocked), save or clear research preferences
+(stats, teams, minimum gap) that build a daily Overview shortlist with gaps locked until unlock,
+download that shortlist as CSV (gap column Locked until unlock; email alerts for that shortlist are
+not built), see their full credit history (with the balance after each row, and as a CSV that Excel
+opens as UTF-8; unchanged credit, watchlist, shortlist and account JSON downloads answer with 304;
+Account nudges until the first charge, names the dollar amount of the next renewal unless cancelled,
+flashes after returning from the Stripe portal, links Subscription and Refunds next to cancel,
+states the confirmation-email address when cancel is scheduled, Overview credits note empty
+boards/Advisor are never charged, and Getting started does not push a paid open while the slate is
+empty), change their password (typed twice, with password-manager-friendly field ids, Show toggles,
+and spellcheck/autocapitalize off so Show-as-text stays uncorrected; sign-in and reset use the same;
+sign-in discloses the 7-day idle session; the email-reset form discloses that saving a new password
+signs out every device and names the hourly reset-email limit; a 429 says "Try again in an hour."),
+sign out other devices, see that sessions end after 7 days without activity (cookie max-age still 14
+days), see recent sign-ins and security changes, download all their data as JSON (with a confirm
+step; download is audited) and delete their account. New accounts see a Getting started checklist
+(including save research preferences) on Overview until they finish it. Anyone can download every
+graded line on `/performance` as CSV (one file per date, or every date in one file; UTF-8 with BOM;
+an unchanged file answers a repeat download with an empty 304), open a per-date recap of every line
+with pre-game probability next to the result, see the newest graded date at the top of the page, and
+see which saved boards are not graded yet. Empty performance cells name "no data" for screen
+readers. Missing pages and the crash page offer links to Performance/Pricing/Sign in plus Terms and
+Contact. Private paths (`/app`, `/admin`, `/billing`, auth and recovery) and HTTP error responses
+send `X-Robots-Tag: noindex` (errors also `Cache-Control: no-store`); sign-in, register, forgot,
+`/internal` and `/stripe` are listed in `robots.txt` Disallow. HSTS is sent only when production
+traffic is HTTPS (scheme or `X-Forwarded-Proto`). With Stripe keys set they can subscribe, receive
+plan credits automatically from the `invoice.paid` webhook, cancel or change plan in Stripe's portal
+from Account (button labelled Cancel or change plan; no support email required; return flashes on
+Account), and drop back to Free when the subscription ends. Production boards refresh on a schedule
+from free prediction-market feeds (in-app scheduler; refresh status and errors persisted for
+`/healthz` and Admin; Admin can force a free-odds refresh; optional Render cron needs owner secrets).
 
 ## Audit register (what was found and what was done)
 
