@@ -4,12 +4,14 @@
 <section class="auth">
   <h1>{{ title }}</h1>
   <p>{{ message }}</p>
-  <p class="cta-row">
+  <nav class="cta-row" aria-label="Helpful links">
     <a class="btn ghost" href="/">Home</a>
     <a class="btn ghost" href="/performance">Performance</a>
     <a class="btn ghost" href="/pricing">Pricing</a>
+    <a class="btn ghost" href="/legal/terms">Terms</a>
+    <a class="btn ghost" href="/legal/contact">Contact</a>
     {% if user %}<a class="btn" href="/app">Open the app</a>
     {% else %}<a class="btn" href="/login">Sign in</a>{% endif %}
-  </p>
+  </nav>
 </section>
 {% endblock %}
