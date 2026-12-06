@@ -49,6 +49,7 @@
     {% endif %}
     <button class="btn">{{ {'register': 'Create free account', 'login': 'Sign in', 'forgot': 'Email me a reset link', 'reset': 'Save new password'}[mode] }}</button>
     {% if mode == 'register' %}<small>{{ plans.free.credits }} free credits every 30 days. No card needed.</small>{% endif %}
+    {% if mode == 'forgot' %}<small>Up to five reset emails an hour from this network. Try again in an hour if you hit the limit.</small>{% endif %}
   </form>
   {% endif %}
   <p class="muted">
