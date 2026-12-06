@@ -163,10 +163,13 @@ def test_landing_and_explorer_share_the_positioning_line(client, env):
 def test_missing_pages_offer_ways_back_into_the_product(client):
     page = client.get("/nope").text
     assert "Page not found" in page
+    assert 'aria-label="Helpful links"' in page
     assert 'href="/performance"' in page and 'href="/pricing"' in page and 'href="/login">Sign in</a>' in page
+    assert 'href="/legal/terms"' in page and 'href="/legal/contact"' in page
     register(client, verify=False)
     signed = client.get("/nope").text
     assert 'href="/app">Open the app</a>' in signed and 'href="/login">Sign in</a>' not in signed
+    assert 'href="/legal/terms"' in signed and 'href="/legal/contact"' in signed
 
 
 def test_signed_in_home_page_opens_the_app_instead_of_sign_up(client):
@@ -295,6 +298,10 @@ def test_pricing_translates_credits_into_usage(client, env):
     cancel_answer = dict(content.FAQ)["Can I cancel?"]
     assert "No support email is required" in cancel_answer
     assert "Cancel or change plan" in cancel_answer
+    after = dict(content.FAQ)["What if I was charged after I cancelled?"]
+    assert "cancellation confirmation" in after and "no cash value" in after.lower()
+    assert "Refunds" in after and "renewal date" in after
+    assert "What if I was charged after I cancelled?" in page
 
 
 def test_credit_counts_of_a_thousand_or_more_have_a_thousands_separator(client, env):
@@ -933,6 +940,15 @@ def test_forgot_password_does_not_reveal_accounts(client):
     unknown = client.post("/forgot", data={"csrf": _csrf(client, "/forgot"), "email": "nobody@example.com"}).text
     strip = lambda t: re.sub(r'<p class="flash note">.*?</p>|name="csrf" value="[^"]+"', "", t, flags=re.S)
     assert strip(known) == strip(unknown)
+
+
+def test_forgot_password_rate_limit_names_the_hour_window(client):
+    # Align with register's "Try again in an hour." so the customer knows how long to wait.
+    replies = [client.post("/forgot", data={"csrf": _csrf(client, "/forgot"), "email": f"n{i}@example.com"})
+               for i in range(6)]
+    assert replies[-1].status_code == 429
+    assert replies[-1].headers["retry-after"] == "3600" and replies[-1].headers["cache-control"] == "no-store"
+    assert "Try again in an hour." in replies[-1].text
 
 
 def test_login_rate_limit(client):
@@ -2536,7 +2552,10 @@ def test_customers_can_download_their_own_data_as_json(client, env):
     post(client, "/app/watch", player="Player 0")
     db.execute("UPDATE users SET stripe_customer_id='cus_secret' WHERE id=?", (user["id"],))
     register(TestClient(client.app), email="bob@example.com")
-    assert 'href="/app/account/data.json"' in client.get("/app/account").text
+    account = client.get("/app/account").text
+    assert 'href="/app/account/data.json"' in account
+    assert 'data-confirm="Download a JSON file of your account' in account
+    assert "recorded in your security history" in account
 
     r = client.get("/app/account/data.json")
     assert r.status_code == 200 and r.headers["content-type"].startswith("application/json")

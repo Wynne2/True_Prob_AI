@@ -49,5 +49,11 @@
         if (!window.confirm(form.getAttribute("data-confirm"))) ev.preventDefault();
       });
     });
+    // Same confirm pattern for one-shot downloads (e.g. account JSON) that are not forms.
+    document.querySelectorAll("a[data-confirm]").forEach(function (link) {
+      link.addEventListener("click", function (ev) {
+        if (!window.confirm(link.getAttribute("data-confirm"))) ev.preventDefault();
+      });
+    });
   });
 })();
