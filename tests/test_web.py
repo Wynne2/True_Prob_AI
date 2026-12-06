@@ -215,8 +215,11 @@ def test_structured_data_and_indexing_hints(client):
     faq = next(d for d in ld if d["@type"] == "FAQPage")["mainEntity"]
     assert [(q["name"], q["acceptedAnswer"]["text"]) for q in faq] == list(content.FAQ)
     assert 'property="og:site_name"' in home and 'name="twitter:card"' in home and "/static/favicon.svg" in home
+    assert 'name="twitter:title"' in home and 'name="twitter:description"' in home
     for path in ("/", "/pricing", "/performance", "/legal/terms"):
-        assert 'name="robots" content="noindex"' not in client.get(path).text, path
+        page = client.get(path).text
+        assert 'name="robots" content="noindex"' not in page, path
+        assert 'name="twitter:title"' in page and 'name="twitter:description"' in page, path
     for path in ("/login", "/register", "/forgot", "/legal/nope"):
         assert 'name="robots" content="noindex"' in client.get(path).text, path
     register(client)
@@ -794,6 +797,7 @@ def test_login_form_keeps_next_in_a_hidden_field(client):
     form = client.get("/login?next=/app/account").text
     assert 'action="/login"' in form
     assert 'name="next" value="/app/account"' in form
+    assert "Sessions end after 7 days without activity" in form
     # POST to /login with no query still honours the hidden field; open redirects stay blocked.
     ok = client.post("/login", data={"csrf": _csrf(client, "/login"), "email": "ann@example.com",
                                      "password": "correct horse 1", "next": "/app/explorer"}, follow_redirects=False)
@@ -1484,6 +1488,7 @@ def test_subscription_lifecycle(client, env, monkeypatch):
     assert "Cancel or change plan" in account and "no support email required" in account
     assert "Manage billing" not in account
     assert "We will charge $29 on that date unless you cancel" in account
+    assert 'href="/legal/subscription"' in account and 'href="/legal/refunds"' in account
 
     # Portal return flash (create_portal return_url lands here).
     assert "Back from billing" in client.get("/app/account?portal=back").text
@@ -1506,7 +1511,10 @@ def test_subscription_lifecycle(client, env, monkeypatch):
     send_event(client, {"id": "evt_6", "type": "customer.subscription.updated", "data": {"object": {"id": "sub_1", "customer": "cus_1"}}})
     u = db.get_user(u["id"])
     assert u["cancel_at_period_end"] and db.effective_plan(u) == "pro"
-    assert "will not renew" in client.get("/app/account").text
+    cancelled = client.get("/app/account").text
+    assert "will not renew" in cancelled
+    assert f"We emailed a cancellation confirmation to {u['email']}" in cancelled
+    assert 'href="/legal/subscription"' in cancelled and 'href="/legal/refunds"' in cancelled
 
     ended = subscription(status="canceled", cancel=True)
     send_event(client, {"id": "evt_7", "type": "customer.subscription.deleted", "data": {"object": ended}})
@@ -2176,6 +2184,9 @@ def test_server_error_page_is_html_with_the_disclosures(env, monkeypatch):
     assert r.status_code == 500 and r.headers["content-type"].startswith("text/html")
     assert "21+" in r.text and "1-800-GAMBLER" in r.text and "Nothing was charged" in r.text
     assert "ZeroDivisionError" not in r.text and 'name="robots" content="noindex"' in r.text
+    assert 'href="/legal/terms"' in r.text and 'href="/legal/contact"' in r.text
+    assert r.headers.get("X-Robots-Tag") == "noindex"
+    assert r.headers.get("Cache-Control") == "no-store"
 
 
 def test_performance_splits_every_graded_line_by_market(client, monkeypatch, tmp_path):
@@ -2469,6 +2480,21 @@ def test_sign_in_pages_send_x_robots_noindex(client):
         assert 'name="robots" content="noindex"' in client.get(path).text, path
     assert "X-Robots-Tag" not in client.get("/pricing").headers
     assert "X-Robots-Tag" not in client.get("/performance").headers
+
+
+def test_http_error_pages_send_x_robots_noindex_and_are_not_cached(client):
+    # Google: noindex via HTTP header when crawlers skip HTML meta; keep errors out of caches.
+    missing = client.get("/nope")
+    assert missing.status_code == 404
+    assert missing.headers["X-Robots-Tag"] == "noindex"
+    assert missing.headers["Cache-Control"] == "no-store"
+    assert 'name="robots" content="noindex"' in missing.text
+    replies = [client.post("/forgot", data={"csrf": _csrf(client, "/forgot"), "email": f"r{i}@example.com"})
+               for i in range(6)]
+    assert replies[-1].status_code == 429
+    assert replies[-1].headers["X-Robots-Tag"] == "noindex"
+    assert replies[-1].headers["Cache-Control"] == "no-store"
+    assert "X-Robots-Tag" not in client.get("/").headers
 
 
 def test_private_app_pages_send_x_robots_noindex(client):
