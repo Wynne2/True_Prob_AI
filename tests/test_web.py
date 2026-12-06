@@ -370,6 +370,7 @@ def test_sitemap_dates_only_the_page_whose_change_date_is_known(client, env, mon
     robots = client.get("/robots.txt").text
     assert "Disallow: /billing" in robots and "Disallow: /app" in robots and "Sitemap: " in robots
     assert "Disallow: /internal" in robots  # secret board-refresh ping
+    assert "Disallow: /stripe" in robots  # webhook path; not for indexing
     assert "Disallow: /login" in robots and "Disallow: /register" in robots and "Disallow: /forgot" in robots
     assert "Disallow: /reset" in robots and "Disallow: /verify" in robots  # capability-URL paths, not tokens
 
@@ -948,6 +949,9 @@ def test_forgot_password_does_not_reveal_accounts(client):
 
 def test_forgot_password_rate_limit_names_the_hour_window(client):
     # Align with register's "Try again in an hour." so the customer knows how long to wait.
+    form = client.get("/forgot").text
+    assert "Up to five reset emails an hour from this network" in form
+    assert "Try again in an hour if you hit the limit" in form
     replies = [client.post("/forgot", data={"csrf": _csrf(client, "/forgot"), "email": f"n{i}@example.com"})
                for i in range(6)]
     assert replies[-1].status_code == 429

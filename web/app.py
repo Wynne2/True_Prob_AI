@@ -673,7 +673,7 @@ async def robots(request: Request):
     # Auth forms are already noindex; Disallow also keeps crawlers off sign-in/up/recovery.
     # /internal is the secret board-refresh ping — not for indexing even without a token.
     return PlainTextResponse(f"User-agent: *\nDisallow: /app\nDisallow: /admin\nDisallow: /billing\n"
-                             f"Disallow: /internal\n"
+                             f"Disallow: /internal\nDisallow: /stripe\n"
                              f"Disallow: /login\nDisallow: /register\nDisallow: /forgot\n"
                              f"Disallow: /reset\nDisallow: /verify\n"
                              f"Sitemap: {base_url(request)}/sitemap.xml\n")
