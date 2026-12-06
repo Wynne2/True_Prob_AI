@@ -881,7 +881,7 @@ async def forgot(request: Request):
         return render(request, "auth.html", mode="forgot")
     form = await checked_form(request)
     if limited(request, "forgot", 5, 3600):
-        raise too_many("Too many reset requests. Try again later.", 3600)
+        raise too_many("Too many reset requests. Try again in an hour.", 3600)
     user = db.get_user(email=str(form.get("email") or ""))
     dev_link = None
     # Per account too, so requests from many networks cannot flood one inbox; the page reads the same either way.
