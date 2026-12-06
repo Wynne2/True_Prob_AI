@@ -56,6 +56,11 @@ FAQ = [
      "Yes, any time, in the app: Account > Cancel or change plan opens the billing portal. No support email is "
      "required to cancel. You keep your plan until the end of the period you paid for, you are not charged again, "
      "and we email a cancellation confirmation."),
+    ("What if I was charged after I cancelled?",
+     "Cancel in Account > Cancel or change plan before the renewal date shown there. We email a cancellation "
+     "confirmation when cancel is scheduled, and that period is the last one we bill. Credits have no cash value "
+     "and are not refunded for cash. If a renewal still charged after a confirmed cancel, see the Refunds policy "
+     "or Contact page and we will put it right."),
     ("Is arbitrage risk-free?",
      "No. Two venues can settle the same-looking question differently, prices move between the two orders, and "
      "an order may fill only partly. The terminal separates pairs whose both sides can be bought now from "
