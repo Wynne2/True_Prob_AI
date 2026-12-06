@@ -1650,8 +1650,9 @@ class SecurityHeaders(BaseHTTPMiddleware):
         })
         if request.url.path in ("/reset", "/verify"):  # the address carries a one-time token
             response.headers["Referrer-Policy"] = "no-referrer"
-        if request.url.path.startswith(PRIVATE_PREFIXES):
-            # Meta noindex already from PRIVATE_PREFIXES; header reaches crawlers that skip HTML.
+        # Meta noindex already for private paths and HTTP errors; the header reaches
+        # crawlers that skip HTML (Google: robots noindex via HTTP header).
+        if request.url.path.startswith(PRIVATE_PREFIXES) or response.status_code >= 400:
             response.headers["X-Robots-Tag"] = "noindex"
         # HSTS only on real HTTPS (scheme or Render's X-Forwarded-Proto). A mis-set
         # APP_ENV=production over plain HTTP must not advertise HSTS.
@@ -1662,6 +1663,9 @@ class SecurityHeaders(BaseHTTPMiddleware):
             response.headers["Cache-Control"] = "no-store"
             # Private pages: do not DNS-prefetch third-party hosts from links (OWASP headers).
             response.headers["X-DNS-Prefetch-Control"] = "off"
+        elif response.status_code >= 400:
+            # Error and rate-limit pages must not be cached as a "good" response.
+            response.headers.setdefault("Cache-Control", "no-store")
         elif request.url.path.startswith("/static/"):
             # No content hash in the URL, so one day — not a year — and revalidate after that.
             response.headers["Cache-Control"] = "public, max-age=86400"
@@ -1684,7 +1688,9 @@ CRASH_PAGE = (
     f'<meta name="robots" content="noindex"><title>Something went wrong: True Prob AI</title><script>{THEME_SCRIPT}</script>'
     '<link rel="stylesheet" href="/static/app.css"></head><body><main id="main" tabindex="-1"><section class="auth">'
     '<h1>Something went wrong on our side</h1><p>Nothing was charged. Try again in a moment.</p>'
-    '<p><a class="btn ghost" href="/">Go to the home page</a></p></section></main><footer class="foot">'
+    '<p class="cta-row"><a class="btn ghost" href="/">Home</a> '
+    '<a class="btn ghost" href="/legal/terms">Terms</a> '
+    '<a class="btn ghost" href="/legal/contact">Contact</a></p></section></main><footer class="foot">'
     '<p><strong>21+ only.</strong> Research and information, not betting or investment advice. Nothing here is a guarantee, '
     'and most people who bet lose money. Gambling problem? Call or text <strong>1-800-GAMBLER</strong>.</p></footer></body></html>')
 
@@ -1693,7 +1699,9 @@ async def on_crash(request: Request, exc: Exception):
     logger.exception("Unhandled error on %s", request.url.path)
     if request.url.path == "/stripe/webhook":
         return PlainTextResponse("temporary failure", 500)
-    return HTMLResponse(CRASH_PAGE, 500, headers={"Cache-Control": "no-store"})
+    # BaseHTTPMiddleware re-raises unhandled exceptions, so SecurityHeaders may not
+    # see this response; set noindex / no-store here (meta noindex is already in CRASH_PAGE).
+    return HTMLResponse(CRASH_PAGE, 500, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
 
 
 def P(path, endpoint, methods=("GET",)):
