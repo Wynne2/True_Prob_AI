@@ -56,5 +56,6 @@
   {% elif mode == 'login' %}New here? <a href="/register">Create a free account</a>. <a href="/forgot">Forgot your password?</a>
   {% else %}<a href="/login">Back to sign in</a>{% endif %}
   </p>
+  {% if mode == 'login' %}<p class="muted">Sessions end after 7 days without activity.</p>{% endif %}
 </section>
 {% endblock %}
