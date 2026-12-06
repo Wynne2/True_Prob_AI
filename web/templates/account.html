@@ -9,7 +9,7 @@
     <p class="big">{{ plans[plan].name }}</p>
     {% if plan != 'free' %}
       <p>${{ plans[plan].price }} a month, {{ plans[plan].credits }} credits per period.
-      {% if user.cancel_at_period_end %}Cancelled: it stays active until {{ user.period_end | when }} and will not renew.
+      {% if user.cancel_at_period_end %}Cancelled: it stays active until {{ user.period_end | when }} and will not renew. We emailed a cancellation confirmation to {{ user.email }}.
       {% elif user.period_end %}Renews on {{ user.period_end | when }}. We will charge ${{ plans[plan].price }} on that date unless you cancel.{% endif %}</p>
     {% elif user.plan != 'free' and user.sub_status %}
       <p class="flash warn">Your {{ plans[user.plan].name }} subscription is {{ user.sub_status | replace('_', ' ') }}. Update your payment method in billing to restore it.</p>
@@ -18,7 +18,7 @@
     {% endif %}
     {% if user.stripe_customer_id and billing_on %}
       <form method="post" action="/billing/portal"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn">Cancel or change plan</button></form>
-      <p class="muted">Cancel or change your plan in the app (no support email required), update your card, and download invoices and receipts. We email a cancellation confirmation.</p>
+      <p class="muted">Cancel or change your plan in the app (no support email required), update your card, and download invoices and receipts. We email a cancellation confirmation. See the <a href="/legal/subscription">subscription</a> and <a href="/legal/refunds">refund</a> policies.</p>
     {% elif plan == 'free' %}<a class="btn" href="/pricing">See paid plans</a>{% endif %}
   </section>
   <section class="panel">
