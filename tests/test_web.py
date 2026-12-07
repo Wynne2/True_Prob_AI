@@ -684,9 +684,11 @@ def test_free_credits_and_verification_gate(client, env):
     first = client.get("/app").text
     assert "Account created. Confirm the link we sent to ann@example.com" in first
     assert "check spam" in first.lower()
-    # Flash is consumed on first read; banner still names confirm.
+    # Flash is consumed on first read; banner still names confirm, expiry and resend limit.
     app = client.get("/app").text
     assert "Confirm your email" in app and "Account created" not in app
+    assert "expires in 3 days" in app and "resend up to three times an hour" in app
+    assert "Send it again" in app
     write_board(env)
     r = post(client, "/app/prop/p0/unlock")
     assert r.headers["location"] == "/app/account"      # unconfirmed email cannot spend
