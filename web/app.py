@@ -1498,7 +1498,8 @@ async def delete_account(request: Request):
     db.delete_user(user["id"])
     request.session.clear()
     return render(request, "message.html", title="Account deleted",
-                  message="Your account, watchlist and analysis history were erased and any subscription was cancelled.")
+                  message="Your account, watchlist and analysis history were erased and any subscription was cancelled. "
+                          "An anonymous record of past credit and billing entries is kept where required.")
 
 
 async def checkout(request: Request):
