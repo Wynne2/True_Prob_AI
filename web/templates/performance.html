@@ -15,6 +15,7 @@
   <h1>Model performance</h1>
   <p class="lede">Every board we publish is saved before tip-off and graded against box scores the next day. Nothing is left out. The short version: the no-vig market consensus has been as accurate as anything we have tested, so the market leads and our model only moves it where it has earned that in testing.</p>
   {% if perf.dates %}{% set n = perf.pending | length %}<p class="muted">Newest graded board: <strong>{{ perf.dates[-1].date }}</strong>.{% if n %} <a href="#pending">{{ n }} saved board{{ 's' if n != 1 }}</a> {{ 'are' if n != 1 else 'is' }} not in the numbers yet.{% endif %}</p>{% endif %}
+  <p class="cta-row">{% if user %}<a class="btn" href="/app">Open the app</a>{% else %}<a class="btn" href="/register">Create free account</a> <a class="btn ghost" href="/pricing">See pricing</a>{% endif %}</p>
 </section>
 
 <section class="band">

@@ -172,6 +172,17 @@ def test_missing_pages_offer_ways_back_into_the_product(client):
     assert 'href="/legal/terms"' in signed and 'href="/legal/contact"' in signed
 
 
+def test_performance_page_offers_signup_or_app_after_the_honesty_lede(client):
+    guest = client.get("/performance").text
+    assert 'href="/register">Create free account</a>' in guest
+    assert 'href="/pricing">See pricing</a>' in guest
+    assert 'href="/app">Open the app</a>' not in guest
+    register(client)
+    signed = client.get("/performance").text
+    assert 'href="/app">Open the app</a>' in signed
+    assert 'href="/register">Create free account</a>' not in signed
+
+
 def test_signed_in_home_page_opens_the_app_instead_of_sign_up(client):
     register(client)
     home = client.get("/").text
