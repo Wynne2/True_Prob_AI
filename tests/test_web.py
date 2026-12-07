@@ -305,6 +305,12 @@ def test_pricing_translates_credits_into_usage(client, env):
     assert "cancellation confirmation" in after and "no cash value" in after.lower()
     assert "Refunds" in after and "renewal date" in after
     assert "What if I was charged after I cancelled?" in page
+    fail = dict(content.FAQ)["What if my payment fails?"]
+    assert "Stripe retries" in fail and "Cancel or change plan" in fail and "pauses" in fail
+    delete = dict(content.FAQ)["How do I delete my account?"]
+    assert "download your data" in delete.lower() and "no refund" in delete.lower()
+    assert "anonymous credit and billing ledger" in delete
+    assert "What if my payment fails?" in page and "How do I delete my account?" in page
 
 
 def test_credit_counts_of_a_thousand_or_more_have_a_thousands_separator(client, env):

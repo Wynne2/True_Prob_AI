@@ -61,6 +61,15 @@ FAQ = [
      "confirmation when cancel is scheduled, and that period is the last one we bill. Credits have no cash value "
      "and are not refunded for cash. If a renewal still charged after a confirmed cancel, see the Refunds policy "
      "or Contact page and we will put it right."),
+    ("What if my payment fails?",
+     "Stripe retries the charge. Update your card in Account > Cancel or change plan (same portal as cancel). "
+     "Paid access pauses while the invoice is unpaid; when payment succeeds you keep the plan. Credits have no "
+     "cash value."),
+    ("How do I delete my account?",
+     "In Account > Privacy, download your data if you want a copy, then enter your password and delete. That "
+     "cancels any subscription immediately with no refund for the current period, erases your email, watchlist, "
+     "preferences and analyses, and cannot be undone. An anonymous credit and billing ledger is kept where "
+     "required."),
     ("Is arbitrage risk-free?",
      "No. Two venues can settle the same-looking question differently, prices move between the two orders, and "
      "an order may fill only partly. The terminal separates pairs whose both sides can be bought now from "
