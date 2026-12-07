@@ -1672,6 +1672,7 @@ def test_account_deletion_erases_personal_data(client, env, monkeypatch):
     r = post(client, "/app/account/delete", password="correct horse 1")
     assert r.status_code == 200 and "Account deleted" in r.text and cancelled == [user["id"]]
     assert "anonymous record of past credit and billing entries" in r.text
+    assert r.headers.get("clear-site-data") == '"cache"'
     assert db.get_user(email="ann@example.com") is None
     assert not db.query("SELECT 1 FROM watchlist WHERE user_id=?", (user["id"],))
     assert db.get_preferences(user["id"])["updated_at"] is None

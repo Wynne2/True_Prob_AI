@@ -1497,9 +1497,12 @@ async def delete_account(request: Request):
     db.audit(user["id"], "user.delete")
     db.delete_user(user["id"])
     request.session.clear()
-    return render(request, "message.html", title="Account deleted",
-                  message="Your account, watchlist and analysis history were erased and any subscription was cancelled. "
-                          "An anonymous record of past credit and billing entries is kept where required.")
+    response = render(request, "message.html", title="Account deleted",
+                      message="Your account, watchlist and analysis history were erased and any subscription was cancelled. "
+                              "An anonymous record of past credit and billing entries is kept where required.")
+    # Same cache clear as logout; not "cookies"/"storage" (sibling subdomains / theme choice).
+    response.headers["Clear-Site-Data"] = '"cache"'
+    return response
 
 
 async def checkout(request: Request):
