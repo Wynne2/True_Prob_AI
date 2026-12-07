@@ -382,6 +382,7 @@ def test_sitemap_dates_only_the_page_whose_change_date_is_known(client, env, mon
     assert "Disallow: /billing" in robots and "Disallow: /app" in robots and "Sitemap: " in robots
     assert "Disallow: /internal" in robots  # secret board-refresh ping
     assert "Disallow: /stripe" in robots  # webhook path; not for indexing
+    assert "Disallow: /healthz" in robots  # ops JSON, not a public page
     assert "Disallow: /login" in robots and "Disallow: /register" in robots and "Disallow: /forgot" in robots
     assert "Disallow: /reset" in robots and "Disallow: /verify" in robots  # capability-URL paths, not tokens
 
@@ -2730,6 +2731,7 @@ def test_health_check_says_503_in_json_when_the_database_is_down(client, env, mo
     ok = client.get("/healthz")
     assert ok.status_code == 200 and ok.json()["ok"] is True and ok.json()["database"] == "ok"
     assert ok.headers["cache-control"] == "no-store"
+    assert ok.headers.get("x-robots-tag") == "noindex"
 
     def broken(*a, **k):
         raise __import__("sqlite3").OperationalError("disk I/O error at /secret/path")
@@ -2738,6 +2740,7 @@ def test_health_check_says_503_in_json_when_the_database_is_down(client, env, mo
     down = client.get("/healthz")
     assert down.status_code == 503 and down.json() == {"ok": False, "database": "unavailable"}
     assert "secret" not in down.text and down.headers["cache-control"] == "no-store"
+    assert down.headers.get("x-robots-tag") == "noindex"
 
 
 def test_dataset_markup_and_page_explain_every_csv_column(client):

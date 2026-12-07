@@ -641,12 +641,14 @@ async def legal(request: Request):
 
 async def healthz(request: Request):
     """200 when the database answers; 503 (so the host stops routing here) when it does not."""
+    # Ops JSON, not a public page: noindex even on 200 (robots.txt also Disallows /healthz).
+    headers = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"}
     try:
         db.query("SELECT 1")
     except Exception:
         logger.exception("Health check: database unavailable")
-        return JSONResponse({"ok": False, "database": "unavailable"}, 503, headers={"Cache-Control": "no-store"})
-    return JSONResponse({"ok": True, "database": "ok", "jobs": jobs.health()}, headers={"Cache-Control": "no-store"})
+        return JSONResponse({"ok": False, "database": "unavailable"}, 503, headers=headers)
+    return JSONResponse({"ok": True, "database": "ok", "jobs": jobs.health()}, headers=headers)
 
 
 async def internal_board_refresh(request: Request):
@@ -679,7 +681,7 @@ async def robots(request: Request):
     # Auth forms are already noindex; Disallow also keeps crawlers off sign-in/up/recovery.
     # /internal is the secret board-refresh ping — not for indexing even without a token.
     return PlainTextResponse(f"User-agent: *\nDisallow: /app\nDisallow: /admin\nDisallow: /billing\n"
-                             f"Disallow: /internal\nDisallow: /stripe\n"
+                             f"Disallow: /internal\nDisallow: /stripe\nDisallow: /healthz\n"
                              f"Disallow: /login\nDisallow: /register\nDisallow: /forgot\n"
                              f"Disallow: /reset\nDisallow: /verify\n"
                              f"Sitemap: {base_url(request)}/sitemap.xml\n")
