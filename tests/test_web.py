@@ -667,6 +667,20 @@ def test_sign_up_form_has_a_password_toggle_and_keeps_answers_after_an_error(cli
     assert 'autocapitalize="off"' in reset and reset.count('spellcheck="false"') >= 2
 
 
+def test_auth_pages_have_purpose_built_meta_descriptions(client):
+    default = re.search(r'<meta name="description" content="([^"]+)">', client.get("/").text).group(1)
+    for path, needle in (
+        ("/register", "Create a free True Prob AI account"),
+        ("/login", "Sign in to True Prob AI"),
+        ("/forgot", "password reset link"),
+    ):
+        page = client.get(path).text
+        desc = re.search(r'<meta name="description" content="([^"]+)">', page).group(1)
+        og = re.search(r'<meta property="og:description" content="([^"]+)">', page).group(1)
+        assert desc == og and needle in desc and desc != default, path
+        assert len(desc) <= 160, path
+
+
 def test_auth_errors_are_tied_to_the_fields_that_failed(client):
     bad = client.post("/login", data={"csrf": _csrf(client, "/login"), "email": "nobody@example.com", "password": "wrong guess"})
     assert bad.status_code == 400

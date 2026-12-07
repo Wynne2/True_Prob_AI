@@ -1,6 +1,13 @@
 {% extends "base.html" %}
 {% set heading = {'register': 'Create your account', 'login': 'Sign in', 'forgot': 'Reset your password', 'reset': 'Choose a new password'}[mode] %}
+{% set auth_desc = {
+  'register': 'Create a free True Prob AI account for NBA player-prop research. 20 free credits every 30 days, no card needed. Adults 21+.',
+  'login': 'Sign in to True Prob AI to open the NBA prop board, Advisor and arbitrage terminal. Sessions end after 7 days idle. 21+.',
+  'forgot': 'Email a one-time True Prob AI password reset link. It expires in an hour. Up to five reset emails an hour from this network.',
+  'reset': 'Choose a new True Prob AI password. Saving it signs out every device. At least 10 characters; not a common password.'
+}[mode] %}
 {% block title %}{{ heading }}: True Prob AI{% endblock %}
+{% block description %}{{ auth_desc }}{% endblock %}
 {% block content %}
 <section class="auth">
   <h1>{{ heading }}</h1>
