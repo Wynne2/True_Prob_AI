@@ -1662,6 +1662,8 @@ def test_account_deletion_erases_personal_data(client, env, monkeypatch):
     cancelled = []
     monkeypatch.setattr(billing, "cancel_now", lambda u: cancelled.append(u["id"]))
     user = register(client)
+    account = client.get("/app/account").text
+    assert 'data-confirm="Delete your account for good? Any subscription is cancelled immediately with no refund for the current period, your personal data is erased, and this cannot be undone."' in account
     post(client, "/app/watch", player="Player 0")
     db.set_preferences(user["id"], stats=["points"], teams=["ATL"], min_edge=1.0)
     assert post(client, "/app/account/delete", password="wrong").headers["location"] == "/app/account"
