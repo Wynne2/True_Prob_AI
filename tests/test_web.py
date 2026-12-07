@@ -1493,6 +1493,13 @@ def test_subscription_lifecycle(client, env, monkeypatch):
     assert "Manage billing" not in account
     assert "We will charge $29 on that date unless you cancel" in account
     assert 'href="/legal/subscription"' in account and 'href="/legal/refunds"' in account
+    from web import mailer
+    paid_mail = mailer.OUTBOX.read_text(encoding="utf-8")
+    assert "Payment received: True Prob AI" in paid_mail
+    assert "Account > Cancel or change plan" in paid_mail and "Manage billing" not in paid_mail
+    contact = client.get("/legal/contact").text
+    assert "Account &gt; Cancel or change plan" in contact or "Account > Cancel or change plan" in contact
+    assert "Manage billing" not in contact
 
     # Portal return flash (create_portal return_url lands here).
     assert "Back from billing" in client.get("/app/account?portal=back").text
@@ -1506,6 +1513,10 @@ def test_subscription_lifecycle(client, env, monkeypatch):
     subs["sub_1"] = subscription(status="past_due")
     send_event(client, {"id": "evt_4", "type": "invoice.payment_failed", "data": {"object": {"id": "in_3", "subscription": "sub_1"}}})
     assert db.effective_plan(db.get_user(u["id"])) == "free"
+    fail_mail = mailer.OUTBOX.read_text(encoding="utf-8")
+    assert "Payment failed: True Prob AI" in fail_mail
+    assert "Account > Cancel or change plan to keep your plan" in fail_mail
+    assert "Manage billing" not in fail_mail
     subs["sub_1"] = subscription()
     send_event(client, {"id": "evt_5", "type": "customer.subscription.updated", "data": {"object": {"id": "sub_1", "customer": "cus_1"}}})
     assert db.effective_plan(db.get_user(u["id"])) == "pro"

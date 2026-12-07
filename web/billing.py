@@ -192,11 +192,11 @@ def _apply(etype: str, obj: dict) -> str:
         if plan != "free" and db.grant_period(user["id"], plan, f"invoice:{obj.get('id')}"):
             mailer.send(user["email"], "Payment received: True Prob AI",
                         f"Thanks. Your {db.PLANS[plan]['name']} plan is active and {db.PLANS[plan]['credits']} credits are "
-                        "available for this period. Receipts and invoices are in Account > Manage billing.")
+                        "available for this period. Receipts, invoices and cancellation are in Account > Cancel or change plan.")
             db.track("invoice_paid", user["id"])
     else:
         mailer.send(user["email"], "Payment failed: True Prob AI",
                     "We could not charge your payment method. Stripe will retry; update your card in "
-                    "Account > Manage billing to keep your plan.")
+                    "Account > Cancel or change plan to keep your plan.")
         db.track("payment_failed", user["id"])
     return "ok"

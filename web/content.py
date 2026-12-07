@@ -341,7 +341,7 @@ account; never send your password or card details.
 
 ## Billing questions
 
-Receipts, invoices, payment methods and cancellation are in Account > Manage billing. For refunds, see the
+Receipts, invoices, payment methods and cancellation are in Account > Cancel or change plan. For refunds, see the
 Refund Policy and email support.
 
 ## Privacy requests
