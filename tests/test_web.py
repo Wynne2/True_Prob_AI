@@ -311,6 +311,11 @@ def test_pricing_translates_credits_into_usage(client, env):
     assert "download your data" in delete.lower() and "no refund" in delete.lower()
     assert "anonymous credit and billing ledger" in delete
     assert "What if my payment fails?" in page and "How do I delete my account?" in page
+    scripts = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
+    types = {json.loads(s)["@type"] for s in scripts}
+    assert "BreadcrumbList" in types and "FAQPage" in types
+    faq = next(json.loads(s) for s in scripts if json.loads(s)["@type"] == "FAQPage")
+    assert [(q["name"], q["acceptedAnswer"]["text"]) for q in faq["mainEntity"]] == list(content.FAQ)
 
 
 def test_credit_counts_of_a_thousand_or_more_have_a_thousands_separator(client, env):

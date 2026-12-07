@@ -1,7 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Pricing: True Prob AI{% endblock %}
 {% block description %}{{ plans.free.name }}, {{ plans.pro.name }} (${{ plans.pro.price }}/mo) and {{ plans.power.name }} (${{ plans.power.price }}/mo) for True Prob AI NBA props research. Adults 21+. Cancel any time; credits have no cash value.{% endblock %}
-{% block head %}{% if breadcrumbs %}<script type="application/ld+json">{{ breadcrumbs | tojson }}</script>{% endif %}{% endblock %}
+{% block head %}
+{% if breadcrumbs %}<script type="application/ld+json">{{ breadcrumbs | tojson }}</script>{% endif %}
+{% if faq_jsonld %}<script type="application/ld+json">{{ faq_jsonld | tojson }}</script>{% endif %}
+{% endblock %}
 {% block content %}
 <section class="page-head">
   <nav class="crumbs" aria-label="Breadcrumb">

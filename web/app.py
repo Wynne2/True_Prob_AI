@@ -425,6 +425,13 @@ ORG_DESCRIPTION = (
 )
 
 
+def faq_page_jsonld() -> dict:
+    """FAQPage JSON-LD matching content.FAQ (landing and Pricing both show that list)."""
+    return {"@context": "https://schema.org", "@type": "FAQPage",
+            "mainEntity": [{"@type": "Question", "name": q,
+                            "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in content.FAQ]}
+
+
 def structured_data(base: str) -> list[dict]:
     """Home-page JSON-LD: site, organisation, plan prices (from PLANS) and the FAQ shown on the page."""
     home = base + "/"
@@ -437,9 +444,7 @@ def structured_data(base: str) -> list[dict]:
          "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "description": ORG_DESCRIPTION,
          "offers": [{"@type": "Offer", "name": p["name"], "price": str(p["price"]), "priceCurrency": "USD",
                      "url": base + "/pricing"} for p in db.PLANS.values()]},
-        {"@context": "https://schema.org", "@type": "FAQPage",
-         "mainEntity": [{"@type": "Question", "name": q,
-                        "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in content.FAQ]},
+        faq_page_jsonld(),
     ]
 
 
@@ -488,7 +493,8 @@ def breadcrumb_list(base: str, *crumbs: tuple[str, str]) -> dict:
 async def pricing(request: Request):
     db.track("visit_pricing")
     return render(request, "pricing.html", faq=content.FAQ,
-                  breadcrumbs=breadcrumb_list(base_url(request), ("Pricing", "/pricing")))
+                  breadcrumbs=breadcrumb_list(base_url(request), ("Pricing", "/pricing")),
+                  faq_jsonld=faq_page_jsonld())
 
 
 async def performance(request: Request):
