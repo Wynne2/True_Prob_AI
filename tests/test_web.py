@@ -1572,6 +1572,7 @@ def test_subscription_lifecycle(client, env, monkeypatch):
     assert db.effective_plan(db.get_user(u["id"])) == "free"
     fail_mail = mailer.OUTBOX.read_text(encoding="utf-8")
     assert "Payment failed: True Prob AI" in fail_mail
+    assert "Paid access pauses while the invoice is unpaid" in fail_mail
     assert "Account > Cancel or change plan to keep your plan" in fail_mail
     assert "Manage billing" not in fail_mail
     subs["sub_1"] = subscription()

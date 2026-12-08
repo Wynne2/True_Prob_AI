@@ -205,7 +205,7 @@ def _apply(etype: str, obj: dict) -> str:
             db.track("invoice_paid", user["id"])
     else:
         mailer.send(user["email"], "Payment failed: True Prob AI",
-                    "We could not charge your payment method. Stripe will retry; update your card in "
-                    "Account > Cancel or change plan to keep your plan.")
+                    "We could not charge your payment method. Paid access pauses while the invoice is unpaid; "
+                    "Stripe will retry. Update your card in Account > Cancel or change plan to keep your plan.")
         db.track("payment_failed", user["id"])
     return "ok"
