@@ -2472,6 +2472,7 @@ def test_account_password_form_helps_password_managers(client):
     # Sign-out-others and delete use the same Show pattern with distinct labelled ids.
     assert 'id="sessions-password"' in page and 'for="sessions-password"' in page
     assert 'data-reveal="sessions-password"' in page and 'aria-describedby="sessions-pw-hint"' in page
+    assert 'data-confirm="Sign out every other device and browser? This device stays signed in."' in page
     assert 'id="delete-password"' in page and 'for="delete-password"' in page
     assert 'data-reveal="delete-password"' in page
     # Five password fields; Show toggles to type=text, so block spellcheck and autocapitalize (GOV.UK).

@@ -109,7 +109,7 @@
       <button class="btn small ghost">Change password</button>
     </form>
     <h3>Signed in somewhere else?</h3>
-    <form method="post" action="/app/account/sessions" class="stack"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <form method="post" action="/app/account/sessions" class="stack" data-confirm="Sign out every other device and browser? This device stays signed in."><input type="hidden" name="csrf" value="{{ csrf }}">
       <div class="pw">
         <label for="sessions-password">Password</label>
         <div class="pw-row">
