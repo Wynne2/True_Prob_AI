@@ -1541,6 +1541,7 @@ def test_subscription_lifecycle(client, env, monkeypatch):
     from web import mailer
     paid_mail = mailer.OUTBOX.read_text(encoding="utf-8")
     assert "Payment received: True Prob AI" in paid_mail
+    assert "$29/month" in paid_mail and "renews monthly until you cancel" in paid_mail
     assert "Account > Cancel or change plan" in paid_mail and "Manage billing" not in paid_mail
     contact = client.get("/legal/contact").text
     assert "Account &gt; Cancel or change plan" in contact or "Account > Cancel or change plan" in contact

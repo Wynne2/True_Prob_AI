@@ -190,9 +190,11 @@ def _apply(etype: str, obj: dict) -> str:
     if etype == "invoice.paid":
         plan = db.effective_plan(user)
         if plan != "free" and db.grant_period(user["id"], plan, f"invoice:{obj.get('id')}"):
+            p = db.PLANS[plan]
             mailer.send(user["email"], "Payment received: True Prob AI",
-                        f"Thanks. Your {db.PLANS[plan]['name']} plan is active and {db.PLANS[plan]['credits']} credits are "
-                        "available for this period. Receipts, invoices and cancellation are in Account > Cancel or change plan.")
+                        f"Thanks. Your {p['name']} plan (${p['price']}/month) is active and {p['credits']} credits are "
+                        "available for this period. It renews monthly until you cancel. Receipts, invoices and "
+                        "cancellation are in Account > Cancel or change plan.")
             db.track("invoice_paid", user["id"])
     else:
         mailer.send(user["email"], "Payment failed: True Prob AI",
