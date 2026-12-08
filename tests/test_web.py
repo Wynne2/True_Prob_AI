@@ -1518,9 +1518,11 @@ def test_subscription_lifecycle(client, env, monkeypatch):
     r = post(client, "/billing/checkout", plan="pro")
     assert r.headers["location"].startswith("https://checkout.stripe.com/") and created == {"user": user["id"], "plan": "pro"}
 
-    # The success redirect alone grants nothing.
-    client.get("/app/account?checkout=done")
+    # The success redirect alone grants nothing; flash names renew-until-cancel up front.
+    done = client.get("/app/account?checkout=done")  # follows redirect; flash is one-shot
     assert db.effective_plan(db.get_user(user["id"])) == "free"
+    assert "renew monthly until you cancel" in done.text
+    assert "Cancel or change plan" in done.text
 
     assert send_event(client, {"id": "evt_1", "type": "checkout.session.completed", "data": {"object": {
         "client_reference_id": str(user["id"]), "customer": "cus_1", "subscription": "sub_1"}}}).status_code == 200

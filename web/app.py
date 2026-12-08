@@ -1287,7 +1287,9 @@ async def account(request: Request):
     if redirect:
         return redirect
     if request.query_params.get("checkout") == "done":
-        flash(request, "Thanks. Your plan and credits appear here as soon as the payment is confirmed (usually within a minute).")
+        # OddsJam-style surprise renewals: say up front that paid plans renew until cancel in-app.
+        flash(request, "Thanks. Your plan and credits appear here as soon as the payment is confirmed "
+              "(usually within a minute). Paid plans renew monthly until you cancel in Account > Cancel or change plan.")
         return RedirectResponse("/app/account", 303)
     if request.query_params.get("portal") == "back":
         flash(request, "Back from billing. Plan changes show here once Stripe confirms them.")
