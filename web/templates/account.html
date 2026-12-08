@@ -56,7 +56,7 @@
     <button class="btn small">Save preferences</button>
   </form>
   {% if prefs.updated_at %}
-  <form method="post" action="/app/account/preferences" class="inline">
+  <form method="post" action="/app/account/preferences" class="inline" data-confirm="Clear your saved research preferences? Overview will not build a shortlist until you save filters again.">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <input type="hidden" name="clear" value="1">
     <button class="btn small ghost">Clear preferences</button>

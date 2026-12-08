@@ -1798,6 +1798,7 @@ def test_research_preferences_feed_the_overview_shortlist(client, env):
     assert "Short Player" not in thin and "No lines match these filters" in thin
     account = client.get("/app/account").text
     assert "Clear preferences" in account and 'name="clear" value="1"' in account
+    assert 'data-confirm="Clear your saved research preferences? Overview will not build a shortlist until you save filters again."' in account
     post(client, "/app/account/preferences", clear="1")
     cleared = db.get_preferences(user["id"])
     assert cleared["stats"] == [] and cleared["teams"] == [] and cleared["min_edge"] is None
