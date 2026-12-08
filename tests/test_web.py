@@ -696,13 +696,17 @@ def test_auth_errors_are_tied_to_the_fields_that_failed(client):
     bad = client.post("/login", data={"csrf": _csrf(client, "/login"), "email": "nobody@example.com", "password": "wrong guess"})
     assert bad.status_code == 400
     assert 'id="form-error"' in bad.text and 'role="alert"' in bad.text
+    # Focus the alert after a failed submit (WCAG 3.3.1); tabindex=-1 keeps it out of the tab order.
+    assert 'id="form-error" class="flash warn" role="alert" tabindex="-1" autofocus' in bad.text
     assert re.search(r'name="email"[^>]*aria-invalid="true"[^>]*aria-describedby="form-error"', bad.text)
     assert re.search(r'id="current-password"[^>]*aria-describedby="form-error"[^>]*aria-invalid="true"', bad.text)
     reg = client.post("/register", data={"csrf": _csrf(client), "email": "kim@example.com", "password": "short",
                                          "region": "New Jersey", "age": "yes", "terms": "yes"})
     assert 'aria-describedby="pw-rule form-error"' in reg.text and 'aria-invalid="true"' in reg.text
     assert 'id="new-password"' in reg.text
+    assert 'tabindex="-1" autofocus' in reg.text
     assert 'aria-invalid' not in client.get("/login").text  # clean form is not marked invalid
+    assert "autofocus" not in client.get("/login").text
 
 
 def test_blocked_region_cannot_register(client, monkeypatch):

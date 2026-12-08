@@ -11,7 +11,8 @@
 {% block content %}
 <section class="auth">
   <h1>{{ heading }}</h1>
-  {% if error %}<p id="form-error" class="flash warn" role="alert">{{ error }}</p>{% endif %}
+  {# tabindex=-1 + autofocus: after a failed submit, move focus to the alert (WCAG 3.3.1 / WAI form notifications). #}
+  {% if error %}<p id="form-error" class="flash warn" role="alert" tabindex="-1" autofocus>{{ error }}</p>{% endif %}
   {% if mode == 'forgot' and sent %}
     <p>If an account uses that address, a reset link is on its way. It works once and expires in an hour.</p>
     {% if dev_link %}<p class="flash note">Development mode, no mail server: <a href="{{ dev_link }}">open the reset link</a></p>{% endif %}
