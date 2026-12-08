@@ -56,6 +56,11 @@ FAQ = [
      "Yes, any time, in the app: Account > Cancel or change plan opens the billing portal. No support email is "
      "required to cancel. You keep your plan until the end of the period you paid for, you are not charged again, "
      "and we email a cancellation confirmation."),
+    ("When does my plan renew?",
+     "Paid plans renew monthly on the renewal date shown in Account until you cancel. Account names the dollar "
+     "amount of the next charge. Cancel any time in Account > Cancel or change plan (no support email required); "
+     "you keep the plan until the end of the period you paid for, and we email a cancellation confirmation. "
+     "Credits reset each period, do not roll over, and have no cash value."),
     ("What if I was charged after I cancelled?",
      "Cancel in Account > Cancel or change plan before the renewal date shown there. We email a cancellation "
      "confirmation when cancel is scheduled, and that period is the last one we bill. Credits have no cash value "

@@ -312,6 +312,10 @@ def test_pricing_translates_credits_into_usage(client, env):
     cancel_answer = dict(content.FAQ)["Can I cancel?"]
     assert "No support email is required" in cancel_answer
     assert "Cancel or change plan" in cancel_answer
+    renew = dict(content.FAQ)["When does my plan renew?"]
+    assert "renew monthly" in renew and "dollar amount" in renew
+    assert "Cancel or change plan" in renew and "no cash value" in renew.lower()
+    assert "When does my plan renew?" in page
     after = dict(content.FAQ)["What if I was charged after I cancelled?"]
     assert "cancellation confirmation" in after and "no cash value" in after.lower()
     assert "Refunds" in after and "renewal date" in after
