@@ -226,6 +226,7 @@ def test_structured_data_and_indexing_hints(client):
     faq = next(d for d in ld if d["@type"] == "FAQPage")["mainEntity"]
     assert [(q["name"], q["acceptedAnswer"]["text"]) for q in faq] == list(content.FAQ)
     assert 'property="og:site_name"' in home and 'name="twitter:card"' in home and "/static/favicon.svg" in home
+    assert 'rel="apple-touch-icon" href="/static/favicon.svg"' in home
     assert 'name="twitter:title"' in home and 'name="twitter:description"' in home
     for path in ("/", "/pricing", "/performance", "/legal/terms"):
         page = client.get(path).text
