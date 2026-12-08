@@ -475,9 +475,15 @@ def test_performance_day_recap_lists_every_line_with_market_comparison(client, m
     assert re.search(r'class="crumbs"[^>]*>.*Home.*Performance.*2026-11-06', page, re.S)
     assert 'aria-current="page">Performance</a>' in page  # site nav marks Performance on day pages
     crumbs = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
-    trail = next(json.loads(s) for s in crumbs if json.loads(s).get("@type") == "BreadcrumbList")
+    blocks = [json.loads(s) for s in crumbs]
+    trail = next(b for b in blocks if b.get("@type") == "BreadcrumbList")
     names = [i["name"] for i in trail["itemListElement"]]
     assert names == ["Home", "Performance", "2026-11-06"]
+    day_set = next(b for b in blocks if b.get("@type") == "Dataset")
+    assert day_set["temporalCoverage"] == "2026-11-06"
+    assert day_set["url"].endswith("/performance/2026-11-06")
+    assert day_set["distribution"][0]["contentUrl"].endswith("/performance/2026-11-06.csv")
+    assert day_set["isPartOf"]["url"].endswith("/performance")
     earlier = client.get("/performance/2026-11-05").text
     assert "Next: 2026-11-06" in earlier and "Previous:" not in earlier
     # CSV route still serves the download, not the HTML page.

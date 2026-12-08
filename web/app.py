@@ -466,6 +466,26 @@ def performance_dataset(base: str, dates: list[str]) -> dict | None:
                               "contentUrl": f"{base}/performance/{d}.csv"} for d in dates]}
 
 
+def performance_day_dataset(base: str, date: str) -> dict:
+    """Dataset JSON-LD for one public day recap: the same CSV the page links to (Google Dataset)."""
+    return {"@context": "https://schema.org", "@type": "Dataset",
+            "name": f"True Prob AI graded NBA player prop lines {date}",
+            "description": f"Every NBA player prop line True Prob AI published before tip-off on {date}, graded against "
+                           "box scores: offered price, no-vig market probability, model probability, gap, result and "
+                           "flat-stake return. Nothing is left out, including losses and voids.",
+            "url": f"{base}/performance/{date}",
+            "creator": {"@type": "Organization", "name": "True Prob AI", "url": base + "/"},
+            "isAccessibleForFree": True, "temporalCoverage": date,
+            "keywords": ["NBA", "player props", "probability", "Brier score", "graded predictions", date],
+            "variableMeasured": [{"@type": "PropertyValue", "name": k, "description": v}
+                                 for k, v in GRADED_COLUMN_NOTES.items()],
+            "distribution": [{"@type": "DataDownload", "encodingFormat": "text/csv",
+                              "name": f"Graded lines {date}",
+                              "contentUrl": f"{base}/performance/{date}.csv"}],
+            "isPartOf": {"@type": "Dataset", "name": "True Prob AI graded NBA player prop lines",
+                         "url": base + "/performance"}}
+
+
 async def landing(request: Request):
     db.track("visit_landing")
     return render(request, "landing.html", faq=content.FAQ, board=jobs.load_board(),
@@ -547,12 +567,13 @@ async def performance_day(request: Request):
     if result_filter not in ("win", "loss", "void"):
         result_filter = ""
     shown = day["rows"] if not result_filter else [r for r in day["rows"] if (r.get("result") or "").lower() == result_filter]
+    base = base_url(request)
     return render(request, "performance_day.html", day=day, shown_rows=shown, result_filter=result_filter,
                   prev_date=dates[idx - 1] if idx > 0 else None,
                   next_date=dates[idx + 1] if 0 <= idx < len(dates) - 1 else None,
-                  breadcrumbs=breadcrumb_list(base_url(request),
-                                             ("Performance", "/performance"),
-                                             (day["date"], f"/performance/{day['date']}")))
+                  breadcrumbs=breadcrumb_list(base, ("Performance", "/performance"),
+                                             (day["date"], f"/performance/{day['date']}")),
+                  dataset=performance_day_dataset(base, day["date"]))
 
 
 GRADED_COLUMN_NOTES = {
