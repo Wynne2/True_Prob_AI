@@ -1567,7 +1567,7 @@ def test_subscription_lifecycle(client, env, monkeypatch):
     send_event(client, {"id": "evt_5", "type": "customer.subscription.updated", "data": {"object": {"id": "sub_1", "customer": "cus_1"}}})
     assert db.effective_plan(db.get_user(u["id"])) == "pro"
 
-    # Cancel at period end: keeps the plan until it ends.
+    # Cancel at period end: keeps the plan until it ends; email names that date.
     subs["sub_1"] = subscription(cancel=True)
     send_event(client, {"id": "evt_6", "type": "customer.subscription.updated", "data": {"object": {"id": "sub_1", "customer": "cus_1"}}})
     u = db.get_user(u["id"])
@@ -1576,6 +1576,12 @@ def test_subscription_lifecycle(client, env, monkeypatch):
     assert "will not renew" in cancelled
     assert f"We emailed a cancellation confirmation to {u['email']}" in cancelled
     assert 'href="/legal/subscription"' in cancelled and 'href="/legal/refunds"' in cancelled
+    cancel_mail = mailer.OUTBOX.read_text(encoding="utf-8")
+    assert "Your True Prob AI cancellation is confirmed" in cancel_mail
+    assert "will not renew" in cancel_mail
+    assert "You keep your plan and credits until" in cancel_mail
+    end_day = time.strftime("%b %d, %Y", time.gmtime(float(u["period_end"]))).replace(" 0", " ")
+    assert end_day in cancel_mail
 
     ended = subscription(status="canceled", cancel=True)
     send_event(client, {"id": "evt_7", "type": "customer.subscription.deleted", "data": {"object": ended}})

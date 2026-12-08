@@ -176,8 +176,15 @@ def _apply(etype: str, obj: dict) -> str:
                         "You can subscribe again any time from the pricing page.")
             db.track("subscription_ended", user["id"])
         elif before and not before["cancel_at_period_end"] and user["cancel_at_period_end"]:
+            # Name the paid-through date when Stripe gave us one (billing-complaint threads ask for this).
+            end = user["period_end"]
+            if end:
+                until = time.strftime("%b %d, %Y", time.gmtime(float(end))).replace(" 0", " ")
+                keep = f"You keep your plan and credits until {until}."
+            else:
+                keep = "You keep your plan and credits until the end of the paid period."
             mailer.send(user["email"], "Your True Prob AI cancellation is confirmed",
-                        "Your subscription will not renew. You keep your plan and credits until the end of the paid period.")
+                        f"Your subscription will not renew. {keep}")
             db.track("subscription_cancel_scheduled", user["id"])
         return "ok"
 
