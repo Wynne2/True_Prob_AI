@@ -70,6 +70,12 @@ FAQ = [
      "Stripe retries the charge. Update your card in Account > Cancel or change plan (same portal as cancel). "
      "Paid access pauses while the invoice is unpaid; when payment succeeds you keep the plan. Credits have no "
      "cash value."),
+    ("What is your refund policy?",
+     "Your first payment can be refunded in full within 7 days if you used at most 25 of that period's credits. "
+     "Renewal payments are generally not refunded, because you can cancel any time before the renewal date in "
+     "Account > Cancel or change plan (no support email required). Credits spent on a failed or empty Advisor "
+     "analysis are returned automatically. Credits have no cash value and unused credits are not refunded for "
+     "cash. The Refunds page has the full policy."),
     ("How do I delete my account?",
      "In Account > Privacy, download your data if you want a copy, then enter your password and delete. That "
      "cancels any subscription immediately with no refund for the current period, erases your email, watchlist, "

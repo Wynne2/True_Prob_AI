@@ -323,10 +323,15 @@ def test_pricing_translates_credits_into_usage(client, env):
     assert "What if I was charged after I cancelled?" in page
     fail = dict(content.FAQ)["What if my payment fails?"]
     assert "Stripe retries" in fail and "Cancel or change plan" in fail and "pauses" in fail
+    refund = dict(content.FAQ)["What is your refund policy?"]
+    assert "first payment" in refund.lower() and "7 days" in refund and "25" in refund
+    assert "Cancel or change plan" in refund and "no cash value" in refund.lower()
+    assert "failed or empty Advisor" in refund and "Refunds page" in refund
     delete = dict(content.FAQ)["How do I delete my account?"]
     assert "download your data" in delete.lower() and "no refund" in delete.lower()
     assert "anonymous credit and billing ledger" in delete
-    assert "What if my payment fails?" in page and "How do I delete my account?" in page
+    assert "What if my payment fails?" in page and "What is your refund policy?" in page
+    assert "How do I delete my account?" in page
     scripts = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
     types = {json.loads(s)["@type"] for s in scripts}
     assert "BreadcrumbList" in types and "FAQPage" in types
