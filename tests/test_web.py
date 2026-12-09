@@ -683,6 +683,7 @@ def test_sign_up_form_has_a_password_toggle_and_keeps_answers_after_an_error(cli
     # Hidden until app.js runs, so without JavaScript there is no dead button.
     assert re.search(r'<button type="button"[^>]*data-reveal="new-password" aria-controls="new-password" aria-pressed="false" hidden>Show</button>', page)
     assert "Create free account</button>" in page and "20 free credits every 30 days. No card needed." in page
+    assert "no cash value" in page.lower() and "do not roll over" in page
     assert 'autocapitalize="none" spellcheck="false"' in page
 
     r = client.post("/register", data={"csrf": _csrf(client), "email": "kim@example.com", "password": "short",
