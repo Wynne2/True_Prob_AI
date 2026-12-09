@@ -1607,7 +1607,10 @@ def test_subscription_lifecycle(client, env, monkeypatch):
     u = db.get_user(u["id"])
     assert db.effective_plan(u) == "free" and db.balance(u["id"]) == 20
     from web import mailer
-    assert "back on the Free plan (20 credits every 30 days)" in mailer.OUTBOX.read_text(encoding="utf-8")
+    ended_mail = mailer.OUTBOX.read_text(encoding="utf-8")
+    assert "back on the Free plan (20 credits every 30 days)" in ended_mail
+    assert "no cash value" in ended_mail and "do not roll over" in ended_mail
+    assert "pricing page" in ended_mail
 
 
 def test_webhook_rejects_spoofed_and_unknown_prices(client, env, monkeypatch):

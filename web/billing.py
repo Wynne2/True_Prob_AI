@@ -170,10 +170,11 @@ def _apply(etype: str, obj: dict) -> str:
             return "no_user"
         if etype.endswith("deleted") and user["stripe_subscription_id"] == sub.get("id"):
             db.grant_period(user["id"], "free", f"end:{sub.get('id')}")
+            free = db.PLANS["free"]
             mailer.send(user["email"], "Your True Prob AI subscription has ended",
-                        f"Your paid plan has ended and your account is back on the Free plan ({db.PLANS['free']['credits']} "
-                        "credits every 30 days). "
-                        "You can subscribe again any time from the pricing page.")
+                        f"Your paid plan has ended and your account is back on the Free plan "
+                        f"({free['credits']} credits every 30 days). Credits have no cash value and unused credits "
+                        "do not roll over. You can subscribe again any time from the pricing page.")
             db.track("subscription_ended", user["id"])
         elif before and not before["cancel_at_period_end"] and user["cancel_at_period_end"]:
             # Name the paid-through date when Stripe gave us one (billing-complaint threads ask for this).
