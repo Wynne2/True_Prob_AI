@@ -439,7 +439,7 @@ def structured_data(base: str) -> list[dict]:
         {"@context": "https://schema.org", "@type": "WebSite", "name": "True Prob AI", "url": home,
          "description": ORG_DESCRIPTION},
         {"@context": "https://schema.org", "@type": "Organization", "name": "True Prob AI", "url": home,
-         "description": ORG_DESCRIPTION},
+         "description": ORG_DESCRIPTION, "logo": base + "/static/logo.png"},
         {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "True Prob AI", "url": home,
          "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "description": ORG_DESCRIPTION,
          "offers": [{"@type": "Offer", "name": p["name"], "price": str(p["price"]), "priceCurrency": "USD",
