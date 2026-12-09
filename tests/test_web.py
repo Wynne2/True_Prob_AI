@@ -866,6 +866,7 @@ def test_login_form_keeps_next_in_a_hidden_field(client):
     assert 'action="/login"' in form
     assert 'name="next" value="/app/account"' in form
     assert "Sessions end after 7 days without activity" in form
+    assert "Too many wrong sign-in attempts" in form and "few minutes" in form
     # POST to /login with no query still honours the hidden field; open redirects stay blocked.
     ok = client.post("/login", data={"csrf": _csrf(client, "/login"), "email": "ann@example.com",
                                      "password": "correct horse 1", "next": "/app/explorer"}, follow_redirects=False)
