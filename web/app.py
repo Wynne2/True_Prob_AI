@@ -211,6 +211,7 @@ def render(request: Request, name: str, status_code: int = 200, **ctx) -> Respon
         csrf=csrf_token(request), flash=request.session.pop("flash", None), plans=db.PLANS, costs=db.COSTS, theme_script=THEME_SCRIPT,
         billing_on=billing.enabled(), legal_reviewed=db.flag("legal_reviewed", False), path=request.url.path,
         support_email=os.environ.get("SUPPORT_EMAIL"), canonical=base_url(request) + request.url.path,
+        og_image=base_url(request) + "/static/og.png",
         feature={k: db.flag(k) for k in ("arbitrage", "advisor", "scan")},
         announcements=db.query("SELECT body FROM announcements WHERE active=1 ORDER BY id DESC LIMIT 3") if user else [],
     )
@@ -442,6 +443,7 @@ def structured_data(base: str) -> list[dict]:
          "description": ORG_DESCRIPTION, "logo": base + "/static/logo.png"},
         {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "True Prob AI", "url": home,
          "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "description": ORG_DESCRIPTION,
+         "image": base + "/static/og.png",
          "offers": [{"@type": "Offer", "name": p["name"], "price": str(p["price"]), "priceCurrency": "USD",
                      "url": base + "/pricing"} for p in db.PLANS.values()]},
         faq_page_jsonld(),

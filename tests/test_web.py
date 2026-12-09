@@ -223,6 +223,8 @@ def test_structured_data_and_indexing_hints(client):
     assert site["description"] == org["description"]  # Google site-name / WebSite guidance
     app = next(d for d in ld if d["@type"] == "SoftwareApplication")
     assert app["description"] == org["description"]
+    assert app["image"].endswith("/static/og.png")
+    assert client.get("/static/og.png").status_code == 200
     offers = app["offers"]
     assert [(o["name"], o["price"]) for o in offers] == [(p["name"], str(p["price"])) for p in db.PLANS.values()]
     faq = next(d for d in ld if d["@type"] == "FAQPage")["mainEntity"]
@@ -230,10 +232,14 @@ def test_structured_data_and_indexing_hints(client):
     assert 'property="og:site_name"' in home and 'name="twitter:card"' in home and "/static/favicon.svg" in home
     assert 'rel="apple-touch-icon" href="/static/favicon.svg"' in home
     assert 'name="twitter:title"' in home and 'name="twitter:description"' in home
+    assert 'property="og:image"' in home and 'name="twitter:image"' in home
+    assert 'content="summary_large_image"' in home
+    assert '/static/og.png' in home
     for path in ("/", "/pricing", "/performance", "/legal/terms"):
         page = client.get(path).text
         assert 'name="robots" content="noindex"' not in page, path
         assert 'name="twitter:title"' in page and 'name="twitter:description"' in page, path
+        assert 'property="og:image"' in page and '/static/og.png' in page, path
     for path in ("/login", "/register", "/forgot", "/legal/nope"):
         assert 'name="robots" content="noindex"' in client.get(path).text, path
     register(client)
