@@ -1698,6 +1698,12 @@ class SecurityHeaders(BaseHTTPMiddleware):
         proto = (request.headers.get("x-forwarded-proto") or request.url.scheme or "").split(",")[0].strip().lower()
         if PRODUCTION and proto == "https":
             response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+            # Same HTTPS gate as HSTS: rewrite http subresources once TLS is real (OWASP CSP).
+            csp = response.headers.get("Content-Security-Policy", "")
+            if "upgrade-insecure-requests" not in csp:
+                response.headers["Content-Security-Policy"] = (
+                    csp + ("; " if csp and not csp.endswith(";") else "") + "upgrade-insecure-requests"
+                ).strip()
         if request.url.path.startswith(PRIVATE_PREFIXES):
             response.headers["Cache-Control"] = "no-store"
             # Private pages: do not DNS-prefetch third-party hosts from links (OWASP headers).

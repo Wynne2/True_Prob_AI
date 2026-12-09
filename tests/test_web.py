@@ -2549,10 +2549,14 @@ def test_hsts_only_when_production_serves_https(client, monkeypatch):
     monkeypatch.setattr(webapp, "PRODUCTION", True)
     # TestClient is http://testserver — production alone must not set HSTS.
     assert "Strict-Transport-Security" not in client.get("/").headers
+    assert "upgrade-insecure-requests" not in client.get("/").headers.get("Content-Security-Policy", "")
     https = client.get("/", headers={"X-Forwarded-Proto": "https"})
     assert https.headers["Strict-Transport-Security"] == "max-age=31536000; includeSubDomains"
+    assert "upgrade-insecure-requests" in https.headers["Content-Security-Policy"]
     monkeypatch.setattr(webapp, "PRODUCTION", False)
-    assert "Strict-Transport-Security" not in client.get("/", headers={"X-Forwarded-Proto": "https"}).headers
+    plain = client.get("/", headers={"X-Forwarded-Proto": "https"})
+    assert "Strict-Transport-Security" not in plain.headers
+    assert "upgrade-insecure-requests" not in plain.headers.get("Content-Security-Policy", "")
 
 
 def test_permissions_policy_disables_sensors_and_payment_apis(client):
