@@ -1313,7 +1313,9 @@ async def account(request: Request):
               "(usually within a minute). Paid plans renew monthly until you cancel in Account > Cancel or change plan.")
         return RedirectResponse("/app/account", 303)
     if request.query_params.get("portal") == "back":
-        flash(request, "Back from billing. Plan changes show here once Stripe confirms them.")
+        # Competitor cancel threads: customers leave the portal unsure what changed.
+        flash(request, "Back from billing. If you cancelled, we email a confirmation and Account shows the "
+              "paid-through date. Other plan or card changes appear here once Stripe confirms them.")
         return RedirectResponse("/app/account", 303)
     security = db.query(f"SELECT action, at FROM audit WHERE actor_id=? AND action IN ({','.join('?' * len(SECURITY_EVENTS))}) "
                         "ORDER BY id DESC LIMIT 10", (user["id"], *SECURITY_EVENTS))

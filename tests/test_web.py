@@ -1564,7 +1564,9 @@ def test_subscription_lifecycle(client, env, monkeypatch):
     assert "Manage billing" not in contact
 
     # Portal return flash (create_portal return_url lands here).
-    assert "Back from billing" in client.get("/app/account?portal=back").text
+    portal_flash = client.get("/app/account?portal=back").text
+    assert "Back from billing" in portal_flash
+    assert "email a confirmation" in portal_flash and "paid-through date" in portal_flash
 
     # Renewal: a new invoice starts a new period without rollover.
     db.spend(u["id"], "board", "day1")
