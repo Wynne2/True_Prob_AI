@@ -1327,7 +1327,8 @@ def test_free_allowance_copy_comes_from_the_plan(client, env, monkeypatch):
 
     monkeypatch.setitem(db.PLANS, "free", {**db.PLANS["free"], "credits": 25})
     home = client.get("/").text
-    assert "25 free credits every 30 days. No card needed. 21+." in home and "a month. No card" not in home
+    assert "25 free credits every 30 days. No card needed. Credits have no cash value. 21+." in home
+    assert "a month. No card" not in home
 
 
 def test_pricing_search_description_comes_from_the_plans(client, env, monkeypatch):
