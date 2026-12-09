@@ -1266,7 +1266,9 @@ def test_credit_history_downloads_as_csv_with_running_balance(client, env):
     db.execute("INSERT INTO ledger (user_id, delta, reason, ref, created_at) VALUES (?,?,?,?,?)",
                (user["id"], 2, '=HYPERLINK("http://evil")', "x", time.time()))
     register(client.__class__(client.app), email="bob@example.com")
-    assert 'href="/app/account/history.csv"' in client.get("/app/account").text
+    account = client.get("/app/account").text
+    assert 'href="/app/account/history.csv"' in account
+    assert 'data-confirm="Download a CSV of every credit charge, refund and reset for this account?"' in account
     r = client.get("/app/account/history.csv")
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
     assert "attachment" in r.headers["content-disposition"] and r.headers["cache-control"] == "no-store"
